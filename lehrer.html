@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lehreransicht</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="leiste">
+    <label>Aktive Seite: <select id="wahl"><option value="">– bitte wählen –</option></select></label>
+    <span id="status">Verbinde …</span>
+    <span id="schueler">Noch keine Daten vom Schüler</span>
+  </div>
+  <div class="hinweis">Schülerlink: <a id="link" target="_blank"></a></div>
+  <iframe id="rahmen" title="Ansicht des Schülers"></iframe>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="seiten.js"></script>
+  <script src="live.js"></script>
+  <script>
+    const url = new URL(location.href);
+    let raum = url.searchParams.get("raum");
+    if (!raum) {
+      raum = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+      url.searchParams.set("raum", raum);
+      history.replaceState(null, "", url);
+    }
+    const link = document.getElementById("link");
+    link.href = link.textContent = new URL("index.html?raum=" + raum, url).href;
+
+    const wahl = document.getElementById("wahl");
+    const rahmen = document.getElementById("rahmen");
+    SEITEN.forEach(s => wahl.add(new Option(s.titel, s.datei)));
+    let aktiv = "", letzter = null, senden = () => {};
+
+    function zeige(datei) {
+      aktiv = wahl.value = datei;
+      letzter = null;
+      rahmen.src = datei;
+    }
+    function uebertrage() {
+      const doc = rahmen.contentDocument;
+      if (!letzter || !doc) return;
+      doc.querySelectorAll("input, textarea, select").forEach((f, i) => {
+        const neu = letzter.felder[i];
+        if (!neu) return;
+        f.value = neu.wert;
+        f.checked = neu.an;
+        f.disabled = true;
+      });
+      doc.querySelectorAll(".rueckmeldung").forEach((m, i) => {
+        const neu = letzter.meldungen[i];
+        if (neu) { m.textContent = neu.text; m.className = neu.klasse; }
+      });
+    }
+    rahmen.addEventListener("load", uebertrage);
+    wahl.addEventListener("change", () => {
+      if (!wahl.value) return;
+      zeige(wahl.value);
+      senden("seite", { datei: aktiv });
+    });
+
+    senden = verbinde(raum, {
+      hallo: (p, s) => { if (aktiv) s("seite", { datei: aktiv }); },
+      stand: (p, s) => {
+        if (!SEITEN.some(x => x.datei === p.seite)) return;
+        if (!aktiv) zeige(p.seite);           // nach Neuladen den Stand übernehmen
+        if (p.seite !== aktiv) return s("seite", { datei: aktiv });
+        letzter = p;
+        document.getElementById("schueler").textContent =
+          "Letzter Stand: " + new Date().toLocaleTimeString("de-DE");
+        uebertrage();
+      }
+    }, (ok, s) => {
+      document.getElementById("status").textContent = ok ? "Verbunden" : "Keine Verbindung";
+      if (ok) { s("anfrage"); if (aktiv) s("seite", { datei: aktiv }); }
+    });
+  </script>
+</body>
+</html>

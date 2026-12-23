@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Übungen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="hinweis">Deine Lehrkraft sieht live, was du hier eingibst. <span id="status">Verbinde …</span></div>
+  <p id="warten">Warte auf deine Lehrkraft …</p>
+  <iframe id="rahmen" title="Übung" hidden></iframe>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="seiten.js"></script>
+  <script src="live.js"></script>
+  <script>
+    const raum = new URLSearchParams(location.search).get("raum");
+    const rahmen = document.getElementById("rahmen");
+    let aktiv = null, senden = () => {}, timer = null;
+
+    function stand() {
+      const doc = rahmen.contentDocument;
+      if (!aktiv || !doc || !doc.body) return;
+      senden("stand", {
+        seite: aktiv,
+        felder: [...doc.querySelectorAll("input, textarea, select")]
+          .map(f => ({ wert: f.value, an: f.checked === true })),
+        meldungen: [...doc.querySelectorAll(".rueckmeldung")]
+          .map(m => ({ text: m.textContent, klasse: m.className }))
+      });
+    }
+    const bald = () => { clearTimeout(timer); timer = setTimeout(stand, 250); };
+
+    rahmen.addEventListener("load", () => {
+      ["input", "change", "click", "keyup"].forEach(e => rahmen.contentDocument.addEventListener(e, bald));
+      bald();
+    });
+
+    if (!raum) {
+      document.getElementById("warten").textContent = "Bitte öffne den vollständigen Link deiner Lehrkraft.";
+    } else {
+      senden = verbinde(raum, {
+        seite: p => {
+          if (!SEITEN.some(s => s.datei === p.datei) || p.datei === aktiv) return stand();
+          aktiv = p.datei;
+          rahmen.src = aktiv;
+          rahmen.hidden = false;
+          document.getElementById("warten").hidden = true;
+        },
+        anfrage: () => stand()
+      }, (ok, s) => {
+        document.getElementById("status").textContent = ok ? "Verbunden" : "Keine Verbindung";
+        if (ok) { s("hallo"); setTimeout(stand, 100); }
+      });
+      // Gleicht verlorene Nachrichten bei schlechter Verbindung aus
+      setInterval(() => aktiv ? stand() : senden("hallo"), 4000);
+    }
+  </script>
+</body>
+</html>

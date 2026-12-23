@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Possessivpronomen</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Possessivpronomen</h2>
+  <p>Setze das passende Wort ein. In Klammern steht, wem etwas gehört.</p>
+  <div id="aufgaben"></div>
+  <script>
+    window.AUFGABEN = [
+      { satz: "Ich füttere ___ Hund. (ich)", loesungen: ["meinen"],
+        fehler: { "mein": "Fast! Frage: Wen oder was füttere ich? Dann braucht „mein“ eine Endung.",
+                  "meine": "„Hund“ ist männlich: der Hund." },
+        tipps: ["Zu „ich“ gehört „mein“.", "Wen oder was? Akkusativ, männlich: Endung -en."] },
+      { satz: "Du packst ___ Tasche. (du)", loesungen: ["deine"],
+        fehler: { "dein": "Es heißt „die Tasche“. Welche Endung fehlt?" },
+        tipps: ["Zu „du“ gehört „dein“.", "„Tasche“ ist weiblich: Endung -e."] },
+      { satz: "Tom sucht ___ Heft. (er)", loesungen: ["sein"],
+        fehler: { "seine": "Es heißt „das Heft“. Braucht das Wort hier eine Endung?" },
+        tipps: ["Zu „er“ gehört „sein“.", "„Heft“ ist sächlich: keine Endung."] },
+      { satz: "Lisa hilft ___ Bruder. (sie)", loesungen: ["ihrem"],
+        fehler: { "ihren": "Frage: Wem hilft Lisa? Das ist der Dativ.",
+                  "ihr": "Hier fehlt die Endung. Frage: Wem hilft Lisa?" },
+        tipps: ["Zu „sie“ gehört „ihr“.", "Wem? Dativ, männlich: Endung -em."] },
+      { satz: "Wir besuchen ___ Oma. (wir)", loesungen: ["unsere"],
+        fehler: { "unser": "Es heißt „die Oma“. Welche Endung fehlt?" },
+        tipps: ["Zu „wir“ gehört „unser“.", "„Oma“ ist weiblich: Endung -e."] }
+      // Deine Ergänzung: weitere Aufgaben nach demselben Muster (Komma davor nicht vergessen)
+    ];
+  </script>
+  <script src="../uebung.js"></script>
+</body>
+</html>
