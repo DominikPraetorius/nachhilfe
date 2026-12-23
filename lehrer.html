@@ -33,10 +33,11 @@
     const wahl = document.getElementById("wahl");
     const rahmen = document.getElementById("rahmen");
     SEITEN.forEach(s => wahl.add(new Option(s.titel, s.datei)));
-    let aktiv = "", letzter = null, senden = () => {};
+    let aktiv = "", auswahl = "", letzter = null, senden = () => {};
 
     function zeige(datei) {
       aktiv = wahl.value = datei;
+      auswahl = "";
       letzter = null;
       rahmen.src = datei;
     }
@@ -69,6 +70,10 @@
         if (!aktiv) zeige(p.seite);           // nach Neuladen den Stand übernehmen
         if (p.seite !== aktiv) return s("seite", { datei: aktiv });
         letzter = p;
+        if (/^\?s=\d+$/.test(p.auswahl) && p.auswahl !== auswahl) {
+          auswahl = p.auswahl;                // dieselben 10 Aufgaben laden
+          rahmen.src = aktiv + auswahl;
+        }
         document.getElementById("schueler").textContent =
           "Letzter Stand: " + new Date().toLocaleTimeString("de-DE");
         uebertrage();

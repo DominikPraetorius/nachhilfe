@@ -1,5 +1,21 @@
 // Gemeinsame Logik für Lückentexte. Jede Seite liefert nur window.AUFGABEN.
-AUFGABEN.forEach((a, nr) => {
+// Die Zahl in der Adresse (?s=...) legt die Auswahl fest.
+// So sehen Lehrer- und Schüleransicht dieselben Aufgaben.
+let start = Number(new URLSearchParams(location.search).get("s"));
+if (!start) {
+  start = 1 + Math.floor(Math.random() * 2147483646);
+  history.replaceState(null, "", "?s=" + start);
+}
+let zustand = start % 2147483647;
+const zufall = () => (zustand = zustand * 48271 % 2147483647) / 2147483647;
+
+const auswahl = [...AUFGABEN];
+for (let i = auswahl.length - 1; i > 0; i--) {   // mischen (Fisher-Yates)
+  const j = Math.floor(zufall() * (i + 1));
+  [auswahl[i], auswahl[j]] = [auswahl[j], auswahl[i]];
+}
+
+auswahl.slice(0, 10).forEach((a, nr) => {
   const block = document.createElement("div");
   block.className = "aufgabe";
   const [vor, nach] = a.satz.split("___");
@@ -35,3 +51,8 @@ AUFGABEN.forEach((a, nr) => {
   block.append((nr + 1) + ". " + vor, feld, nach + " ", pruefen, " ", tipp, meldung);
   document.getElementById("aufgaben").append(block);
 });
+
+const neu = document.createElement("button");
+neu.textContent = "Neue Aufgaben";
+neu.onclick = () => { if (confirm("10 neue Aufgaben laden?")) location.search = ""; };
+document.getElementById("aufgaben").append(neu);

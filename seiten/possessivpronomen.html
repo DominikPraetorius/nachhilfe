@@ -8,7 +8,7 @@
 </head>
 <body>
   <h2>Possessivpronomen</h2>
-  <p>Setze das passende Wort ein. In Klammern steht, wem etwas gehört.</p>
+  <p>Setze das passende Wort ein. In Klammern steht, wem etwas gehört. Du bekommst 10 zufällige Aufgaben.</p>
   <div id="aufgaben"></div>
   <script>
     window.AUFGABEN = [
@@ -28,7 +28,52 @@
         tipps: ["Zu „sie“ gehört „ihr“.", "Wem? Dativ, männlich: Endung -em."] },
       { satz: "Wir besuchen ___ Oma. (wir)", loesungen: ["unsere"],
         fehler: { "unser": "Es heißt „die Oma“. Welche Endung fehlt?" },
-        tipps: ["Zu „wir“ gehört „unser“.", "„Oma“ ist weiblich: Endung -e."] }
+        tipps: ["Zu „wir“ gehört „unser“.", "„Oma“ ist weiblich: Endung -e."] },
+      { satz: "Ich rufe ___ Mutter an. (ich)", loesungen: ["meine"],
+        fehler: { "mein": "Es heißt „die Mutter“. Welche Endung fehlt?" },
+        tipps: ["Das Grundwort ist „mein“.", "„Mutter“ ist weiblich: Endung -e."] },
+      { satz: "Ich lese ___ Buch. (ich)", loesungen: ["mein"],
+        fehler: { "meine": "Es heißt „das Buch“. Braucht das Wort eine Endung?" },
+        tipps: ["Das Grundwort ist „mein“.", "„Buch“ ist sächlich: keine Endung."] },
+      { satz: "Du hilfst ___ Vater. (du)", loesungen: ["deinem"],
+        fehler: { "deinen": "Frage: Wem hilfst du?" },
+        tipps: ["Das Grundwort ist „dein“.", "Wem? Dativ, männlich: Endung -em."] },
+      { satz: "Du malst ___ Baum. (du)", loesungen: ["deinen"],
+        fehler: { "dein": "Wen oder was malst du? Eine Endung fehlt." },
+        tipps: ["Das Grundwort ist „dein“.", "Wen oder was? Akkusativ, männlich: Endung -en."] },
+      { satz: "Ben spielt mit ___ Schwester. (er)", loesungen: ["seiner"],
+        fehler: { "seine": "Nach „mit“ steht der Dativ." },
+        tipps: ["Das Grundwort ist „sein“.", "Mit wem? Dativ, weiblich: Endung -er."] },
+      { satz: "Paul füttert ___ Katze. (er)", loesungen: ["seine"],
+        fehler: { "ihre": "Paul ist ein Junge: Zu „er“ gehört „sein“." },
+        tipps: ["Das Grundwort ist „sein“.", "„Katze“ ist weiblich: Endung -e."] },
+      { satz: "Emma nimmt ___ Rucksack. (sie, Emma)", loesungen: ["ihren"],
+        fehler: { "seinen": "Emma ist ein Mädchen: Zu „sie“ gehört „ihr“." },
+        tipps: ["Das Grundwort ist „ihr“.", "Wen oder was? Akkusativ, männlich: Endung -en."] },
+      { satz: "Mia öffnet ___ Fenster. (sie, Mia)", loesungen: ["ihr"],
+        fehler: { "ihre": "Es heißt „das Fenster“. Braucht das Wort eine Endung?" },
+        tipps: ["Das Grundwort ist „ihr“.", "„Fenster“ ist sächlich: keine Endung."] },
+      { satz: "Das Kind sucht ___ Ball. (es)", loesungen: ["seinen"],
+        fehler: { "sein": "Wen oder was sucht das Kind? Eine Endung fehlt." },
+        tipps: ["Das Grundwort ist „sein“.", "Wen oder was? Akkusativ, männlich: Endung -en."] },
+      { satz: "Wir fragen ___ Lehrer. (wir)", loesungen: ["unseren"],
+        fehler: { "unser": "Wen fragen wir? Eine Endung fehlt." },
+        tipps: ["Das Grundwort ist „unser“.", "Wen? Akkusativ, männlich: Endung -en."] },
+      { satz: "Wir spielen in ___ Garten. Wo? (wir)", loesungen: ["unserem"],
+        fehler: { "unseren": "Die Frage ist „Wo?“, also Dativ." },
+        tipps: ["Das Grundwort ist „unser“.", "Wo? Dativ, männlich: Endung -em."] },
+      { satz: "Ihr holt ___ Fahrrad. (ihr)", loesungen: ["euer"],
+        fehler: { "eure": "Es heißt „das Fahrrad“. Braucht das Wort eine Endung?" },
+        tipps: ["Das Grundwort ist „euer“.", "„Fahrrad“ ist sächlich: keine Endung."] },
+      { satz: "Ihr ruft ___ Oma an. (ihr)", loesungen: ["eure"],
+        fehler: { "euere": "Bei „euer“ fällt vor der Endung ein e weg." },
+        tipps: ["Das Grundwort ist „euer“.", "„Oma“ ist weiblich: -e. Ein e im Stamm fällt weg."] },
+      { satz: "Die Kinder packen ___ Koffer aus. Es sind viele Koffer. (sie, die Kinder)", loesungen: ["ihre"],
+        fehler: { "ihren": "Es sind mehrere Koffer: Mehrzahl." },
+        tipps: ["Das Grundwort ist „ihr“.", "Mehrzahl im Akkusativ: Endung -e."] },
+      { satz: "Die Eltern helfen ___ Sohn. (sie, die Eltern)", loesungen: ["ihrem"],
+        fehler: { "ihren": "Frage: Wem helfen die Eltern?" },
+        tipps: ["Das Grundwort ist „ihr“.", "Wem? Dativ, männlich: Endung -em."] }
       // Deine Ergänzung: weitere Aufgaben nach demselben Muster (Komma davor nicht vergessen)
     ];
   </script>

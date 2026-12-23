@@ -25,6 +25,7 @@
       if (!aktiv || !doc || !doc.body) return;
       senden("stand", {
         seite: aktiv,
+        auswahl: rahmen.contentWindow.location.search,
         felder: [...doc.querySelectorAll("input, textarea, select")]
           .map(f => ({ wert: f.value, an: f.checked === true })),
         meldungen: [...doc.querySelectorAll(".rueckmeldung")]
