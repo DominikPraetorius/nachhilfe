@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satzbau-Puzzle</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Satzbau-Puzzle</h2>
+  <p>Tippe die Karten in der richtigen Reihenfolge an. Tippst du eine Karte im Satz an, geht sie zurück.</p>
+  <div id="spiel"></div>
+  <script src="../spiel.js"></script>
+  <script>
+    const { starte, mische, el, meldung } = Spiel;
+    // Jeder Satz: Satzglieder, das Verb steht an ZWEITER Stelle. Namen und Nomen groß schreiben.
+    const SAETZE = [
+      ["der Junge", "sucht", "im Garten", "den Ball"],
+      ["die Oma", "backt", "am Sonntag", "einen Kuchen"],
+      ["Mia", "liest", "am Abend", "ein Buch"],
+      ["der Hund", "versteckt", "unter dem Sofa", "einen Knochen"],
+      ["wir", "besuchen", "in den Ferien", "den Zoo"],
+      ["Tom", "malt", "in der Schule", "ein Bild"],
+      ["die Katze", "trinkt", "am Morgen", "die Milch"],
+      ["der Vater", "repariert", "heute", "das Fahrrad"]
+    ];
+    const runde = mische(SAETZE).slice(0, 5);
+    // Mischreihenfolgen vorab festlegen, damit beide Ansichten gleich sind
+    const worte = runde.map(g => mische(g.join(" ").split(" ")));
+    const glieder = runde.map(g => mische(g));
+
+    const permutationen = a => a.length < 2 ? [a] :
+      a.flatMap((x, i) => permutationen([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+    const gueltig = g => permutationen(g).filter(p => p[1] === g[1]).map(p => p.join(" "));
+    const alsSatz = teile => { const t = teile.join(" "); return t ? t[0].toUpperCase() + t.slice(1) + "." : ""; };
+
+    // stufe 1: Wörter ordnen, stufe 2: Satzglieder umstellen, stufe 3: Satz fertig
+    const spiel = starte({ nr: 0, stufe: 1, gelegt: [], erster: "", text: "", art: "", fehler: 0 }, s => {
+      if (s.nr >= runde.length) return [el("p", { class: "gross" }, "🎉"), el("p", {}, "Alle Sätze gebaut!")];
+      const g = runde[s.nr];
+      const karten = s.stufe === 1 ? worte[s.nr] : glieder[s.nr];
+      const satz = s.gelegt.map(i => karten[i]);
+      const melde = (text, art) => { s.text = text; s.art = art; };
+
+      const pruefen = () => {
+        const t = satz.join(" ");
+        if (s.gelegt.length < karten.length) melde("Lege zuerst alle Karten.", "");
+        else if (!gueltig(g).includes(t)) {
+          s.fehler++;
+          melde(s.fehler > 1 ? "Tipp: Das Verb „" + g[1] + "“ steht an zweiter Stelle. Was gehört zusammen?" : "Noch nicht. Lies den Satz laut.", "falsch");
+        } else if (s.stufe === 1) {
+          Object.assign(s, { stufe: 2, erster: t, gelegt: [], fehler: 0 });
+          melde("Richtig! Baue den Satz jetzt anders: Beginne mit einem anderen Satzteil.", "richtig");
+        } else if (t === s.erster) {
+          melde("Das ist derselbe Satz wie vorher. Stelle ihn um.", "");
+        } else {
+          s.stufe = 3;
+          melde("Super umgestellt! Das Verb bleibt an zweiter Stelle.", "richtig");
+        }
+        spiel.zeichne();
+      };
+
+      return [
+        el("p", {}, "Satz " + (s.nr + 1) + " von " + runde.length),
+        s.erster && el("p", {}, "Dein erster Satz: " + alsSatz([s.erster])),
+        el("div", { class: "karten ablage", "aria-label": "Dein Satz" }, ...s.gelegt.map((k, pos) =>
+          el("button", { class: "karte", disabled: s.stufe === 3, onclick: () => { s.gelegt.splice(pos, 1); melde("", ""); spiel.zeichne(); } }, karten[k]))),
+        el("div", { class: "karten" }, ...karten.map((w, i) => s.gelegt.includes(i) ? null :
+          el("button", { class: "karte", onclick: () => { s.gelegt.push(i); melde("", ""); spiel.zeichne(); } }, w)).filter(Boolean)),
+        s.gelegt.length > 0 && el("p", {}, alsSatz(satz)),
+        s.stufe < 3
+          ? el("button", { onclick: pruefen }, "Prüfen")
+          : el("button", { onclick: () => { Object.assign(s, { nr: s.nr + 1, stufe: 1, gelegt: [], erster: "", text: "", art: "", fehler: 0 }); spiel.zeichne(); } }, "Weiter"),
+        meldung(s.text, s.art)
+      ];
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geschichtenwürfel</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Geschichtenwürfel</h2>
+  <p>Würfle und schreibe einen Satz oder eine kleine Geschichte, in der alle drei Dinge vorkommen.</p>
+  <div id="spiel"></div>
+  <script src="../spiel.js"></script>
+  <script>
+    const { starte, el, meldung } = Spiel;
+    // [Bild, Text zum Anzeigen, Wort, das im Satz vorkommen soll]
+    const WUERFEL = {
+      "Wer?": [["🐶", "ein Hund", "Hund"], ["👸", "eine Königin", "Königin"], ["🧙", "ein Zauberer", "Zauberer"], ["🐱", "eine Katze", "Katze"], ["🤖", "ein Roboter", "Roboter"], ["🧒", "ein Kind", "Kind"]],
+      "Wo?": [["🌳", "im Wald", "Wald"], ["🏫", "in der Schule", "Schule"], ["🏰", "im Schloss", "Schloss"], ["🏖️", "am Strand", "Strand"], ["🚀", "im Weltall", "Weltall"], ["🏠", "im Keller", "Keller"]],
+      "Was?": [["🔑", "ein Schlüssel", "Schlüssel"], ["🎈", "ein Ballon", "Ballon"], ["🗺️", "eine Karte", "Karte"], ["🍰", "ein Kuchen", "Kuchen"], ["📕", "ein Buch", "Buch"], ["👑", "eine Krone", "Krone"]]
+    };
+    const wuerfle = () => Object.values(WUERFEL).map(seiten => Math.floor(Math.random() * seiten.length));
+
+    const spiel = starte({ wurf: null, text: "", geprueft: false }, s => {
+      const teile = s.wurf ? Object.values(WUERFEL).map((seiten, i) => seiten[s.wurf[i]]) : [];
+      const knopf = el("button", { onclick: () => {
+        if (s.text.trim() && !confirm("Neu würfeln und den Text löschen?")) return;
+        Object.assign(s, { wurf: wuerfle(), text: "", geprueft: false });
+        spiel.zeichne();
+      } }, "🎲 Würfeln");
+      if (!s.wurf) return [knopf];
+
+      const feld = el("textarea", { rows: 5, spellcheck: "false", "aria-label": "Deine Geschichte",
+        oninput: e => { s.text = e.target.value; } });
+      feld.value = s.text;
+
+      const t = s.text.trim();
+      const liste = [
+        ...teile.map(([, , wort]) => [t.includes(wort), "„" + wort + "“ kommt vor"]),
+        [/^[„"]?[A-ZÄÖÜ]/.test(t), "Der Text beginnt groß"],
+        [/[.!?][“"]?$/.test(t), "Am Ende steht ein Satzzeichen"]
+      ];
+      return [knopf,
+        el("div", { class: "raster" }, ...Object.keys(WUERFEL).map((frage, i) =>
+          el("div", { class: "kachel" }, el("strong", {}, frage), el("div", { class: "gross" }, teile[i][0]), el("div", {}, teile[i][1])))),
+        el("p", {}, feld),
+        el("button", { onclick: () => { s.geprueft = true; spiel.zeichne(); } }, "Selbst-Check"),
+        s.geprueft && el("div", {}, ...liste.map(([ok, text]) => meldung((ok ? "✅ " : "⬜ ") + text, ok ? "richtig" : "")))];
+    });
+  </script>
+</body>
+</html>

@@ -44,6 +44,9 @@
     function uebertrage() {
       const doc = rahmen.contentDocument;
       if (!letzter || !doc) return;
+      // Lernspiele zeichnen sich aus dem Spielstand neu, sobald dieselbe Runde geladen ist
+      const fenster = rahmen.contentWindow;
+      if (letzter.spiel && fenster.location.search === letzter.auswahl) fenster.zeigeStand?.(letzter.spiel);
       doc.querySelectorAll("input, textarea, select").forEach((f, i) => {
         const neu = letzter.felder[i];
         if (!neu) return;

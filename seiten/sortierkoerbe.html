@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sortierkörbe</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Sortierkörbe</h2>
+  <p>Tippe zuerst ein Wort an und dann den passenden Korb.</p>
+  <div id="spiel"></div>
+  <script src="../spiel.js"></script>
+  <script>
+    const { starte, mische, el, meldung } = Spiel;
+    // Neues Thema: einfach eine weitere Gruppe nach diesem Muster ergänzen.
+    const THEMEN = {
+      "Artikel": {
+        "der": ["Baum", "Hund", "Löffel", "Stuhl", "Apfel", "Garten"],
+        "die": ["Lampe", "Katze", "Schule", "Gabel", "Blume", "Tür"],
+        "das": ["Haus", "Buch", "Fenster", "Messer", "Kind", "Bett"]
+      },
+      "Wortarten": {
+        "Nomen": ["Freude", "Wald", "Idee", "Fahrrad", "Angst", "Wolke"],
+        "Verben": ["laufen", "denken", "lachen", "schlafen", "schreiben", "helfen"],
+        "Adjektive": ["schnell", "leise", "bunt", "mutig", "nass", "freundlich"]
+      }
+    };
+    const runden = {};
+    for (const [name, koerbe] of Object.entries(THEMEN))
+      runden[name] = mische(Object.entries(koerbe).flatMap(([korb, woerter]) =>
+        mische(woerter).slice(0, 4).map(wort => ({ wort, korb }))));
+
+    const leer = thema => ({ thema, gewaehlt: null, korb: {}, text: "", art: "" });
+    const spiel = starte(leer("Artikel"), s => {
+      const woerter = runden[s.thema];
+      const offen = woerter.filter((_, i) => !(i in s.korb)).length;
+      return [
+        el("div", {}, ...Object.keys(THEMEN).map(t => el("button", {
+          class: "karte" + (t === s.thema ? " gewaehlt" : ""),
+          onclick: () => { if (t !== s.thema) { spiel.stand = leer(t); spiel.zeichne(); } }
+        }, t))),
+        el("div", { class: "karten" }, ...woerter.map((w, i) => i in s.korb ? null : el("button", {
+          class: "karte" + (s.gewaehlt === i ? " gewaehlt" : ""), "aria-pressed": String(s.gewaehlt === i),
+          onclick: () => { s.gewaehlt = i; s.text = ""; spiel.zeichne(); }
+        }, w.wort)).filter(Boolean)),
+        el("div", { class: "karten" }, ...Object.keys(THEMEN[s.thema]).map(korb => el("button", {
+          class: "korb",
+          onclick: () => {
+            if (s.gewaehlt === null) { s.text = "Tippe zuerst ein Wort an."; s.art = ""; }
+            else if (woerter[s.gewaehlt].korb === korb) { s.korb[s.gewaehlt] = korb; s.gewaehlt = null; s.text = "Passt!"; s.art = "richtig"; }
+            else {
+              s.text = s.thema === "Artikel" ? "Probiere laut: „" + korb + " " + woerter[s.gewaehlt].wort + "“ – klingt das richtig?"
+                : "Frage dich: Ist es ein Ding, eine Tätigkeit oder eine Eigenschaft?";
+              s.art = "falsch";
+            }
+            spiel.zeichne();
+          }
+        }, el("strong", {}, korb), ...woerter.filter((_, i) => s.korb[i] === korb).map(w => el("div", {}, w.wort))))),
+        meldung(offen ? s.text : "🎉 Alle Wörter sortiert!", offen ? s.art : "richtig")
+      ];
+    });
+  </script>
+</body>
+</html>

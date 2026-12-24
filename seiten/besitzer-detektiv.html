@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Besitzer-Detektiv</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Besitzer-Detektiv</h2>
+  <p>Alles liegt durcheinander! Wähle bei jedem Fundstück das richtige Wort.</p>
+  <div id="spiel"></div>
+  <script src="../spiel.js"></script>
+  <script>
+    const { starte, mische, el, meldung } = Spiel;
+    // Neue Dinge: [Bild, Artikel, Wort]. "pl" steht für die Mehrzahl.
+    const DINGE = [
+      ["⚽", "der", "Ball"], ["🎒", "der", "Rucksack"], ["🧣", "der", "Schal"], ["🔑", "der", "Schlüssel"],
+      ["🧢", "die", "Mütze"], ["👜", "die", "Tasche"], ["🍌", "die", "Banane"], ["⌚", "die", "Uhr"],
+      ["📕", "das", "Buch"], ["🚲", "das", "Fahrrad"], ["🥪", "das", "Brot"], ["📓", "das", "Heft"],
+      ["👟", "pl", "Schuhe"], ["🧦", "pl", "Socken"], ["🖍️", "pl", "Stifte"]
+    ];
+    // [Name im Satz, Stamm des Possessivpronomens, Frage-Hilfe]
+    const BESITZER = [
+      ["Tom", "sein", "Tom ist „er“."], ["Mia", "ihr", "Mia ist „sie“."],
+      ["dem Baby", "sein", "Das Baby ist „es“."], ["Ali und Lea", "ihr", "Ali und Lea sind „sie“ (Mehrzahl)."]
+    ];
+    const runde = mische(DINGE).slice(0, 8).map((d, i) => ({ d, b: BESITZER[i % 4] }));
+    const formen = ["sein", "seine", "ihr", "ihre"];
+
+    const spiel = starte({ wahl: runde.map(() => ""), fehler: runde.map(() => 0) }, s => {
+      let richtig = 0;
+      const kacheln = runde.map(({ d: [bild, artikel, wort], b: [name, stamm, hilfe] }, i) => {
+        const mitE = artikel === "die" || artikel === "pl";
+        const loesung = stamm + (mitE ? "e" : "");
+        const ok = s.wahl[i] === loesung;
+        if (ok) richtig++;
+        const wahl = el("select", { "aria-label": "Wort für " + wort, disabled: ok, onchange: e => {
+          s.wahl[i] = e.target.value;
+          if (e.target.value && e.target.value !== loesung) s.fehler[i]++;
+          spiel.zeichne();
+        } }, ...["", ...formen].map(f => el("option", { value: f }, f || "…")));
+        wahl.value = s.wahl[i];
+        let text = "", art = "";
+        if (ok) { text = "Richtig!"; art = "richtig"; }
+        else if (s.wahl[i]) {
+          art = "falsch";
+          text = !s.wahl[i].startsWith(stamm) ? "Wem gehört es? " + hilfe
+            : artikel === "pl" ? "Es sind mehrere: Mehrzahl."
+            : "Es heißt „" + artikel + " " + wort + "“. Prüfe die Endung.";
+          if (s.fehler[i] > 1) text += " Tipp: Zu dieser Person gehört „" + stamm + "“.";
+        }
+        const mehrzahl = artikel === "pl";
+        return el("div", { class: "kachel" + (ok ? " fertig" : "") },
+          el("div", { class: "gross" }, bild),
+          el("div", {}, (mehrzahl ? "Die " + wort + " gehören " : artikel[0].toUpperCase() + artikel.slice(1) + " " + wort + " gehört ") + name + "."),
+          el("div", {}, mehrzahl ? "Das sind " : "Das ist ", wahl, " " + wort + "."),
+          meldung(text, art));
+      });
+      return [el("p", {}, "Fälle gelöst: " + richtig + " von " + runde.length + (richtig === runde.length ? " 🕵️ Alles aufgeklärt!" : "")),
+        el("div", { class: "raster" }, ...kacheln)];
+    });
+  </script>
+</body>
+</html>

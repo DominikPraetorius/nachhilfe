@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fehler-Monster</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <h2>Fehler-Monster</h2>
+  <p>Das Monster frisst nur Fehler! In jedem Satz ist ein Wort falsch. Tippe es an und schreibe es richtig.</p>
+  <div id="spiel"></div>
+  <script src="../spiel.js"></script>
+  <script>
+    const { starte, mische, el, meldung } = Spiel;
+    // [Satz, Nummer des falschen Wortes (ab 0), richtiges Wort, Tipp]
+    const SAETZE = [
+      ["Der hund rennt durch den Garten.", 1, "Hund", "Achte auf Nomen."],
+      ["Am Morgen trinke ich ein glas Saft.", 5, "Glas", "Achte auf Nomen."],
+      ["Die Kinder spilen im Hof.", 2, "spielen", "Achte auf ein langes i."],
+      ["Wir komen heute später.", 1, "kommen", "Sprich das Wort mit kurzem o."],
+      ["Lisa hilft ihren Bruder.", 2, "ihrem", "Wem hilft Lisa?"],
+      ["Er packt seine Rucksack.", 2, "seinen", "Es heißt „der Rucksack“. Wen oder was packt er?"],
+      ["Du liest gern Bücher und Er auch.", 5, "er", "Pronomen mitten im Satz schreibt man klein."],
+      ["Die Sone scheint sehr warm.", 1, "Sonne", "Sprich das Wort mit kurzem o."],
+      ["Meine Schwester fährt mit den Bus.", 4, "dem", "Nach „mit“ steht der Dativ."],
+      ["Ich glaube, das es bald regnet.", 2, "dass", "Kannst du „dieses“ oder „welches“ einsetzen?"],
+      ["Der Vogel fliegt Hoch am Himmel.", 3, "hoch", "Wie fliegt er? Das ist ein Adjektiv."],
+      ["Viele Blumen blüht im Frühling.", 2, "blühen", "Eine Blume oder viele?"]
+    ];
+    const runde = mische(SAETZE).slice(0, 6);
+    const rand = /[.,!?]+$/;
+
+    const spiel = starte({ nr: 0, wort: null, eingabe: "", fertig: false, satt: 0, text: "", art: "", fehler: 0 }, s => {
+      const monster = el("div", { class: "gross", role: "img", "aria-label": "Monster, gefressene Fehler: " + s.satt },
+        (s.nr >= runde.length ? "😋" : s.fertig ? "😄" : "👾") + " " + "🍪".repeat(s.satt));
+      if (s.nr >= runde.length) return [monster, el("p", {}, "Das Monster ist satt. Du hast alle Fehler gefunden!")];
+      const [satz, falsch, richtig, tipp] = runde[s.nr];
+      const woerter = satz.split(" ");
+      const melde = (text, art) => { s.text = text; s.art = art; };
+
+      const pruefen = () => {
+        if (s.eingabe.trim().replace(rand, "") === richtig) {   // Groß-/Kleinschreibung zählt
+          s.fertig = true; s.satt++;
+          melde("Mampf! „" + richtig + "“ ist richtig.", "richtig");
+        } else {
+          s.fehler++;
+          melde(s.fehler > 1 ? "Tipp: " + tipp : "Noch nicht richtig. Schau genau hin, auch auf Groß und Klein.", "falsch");
+        }
+        spiel.zeichne();
+      };
+
+      const karten = woerter.map((w, i) => el("button", {
+        class: "karte" + (s.wort === i ? (s.fertig ? " fertig" : " gewaehlt") : ""),
+        disabled: s.wort !== null,
+        onclick: () => {
+          if (i === falsch) { s.wort = i; s.fehler = 0; melde("Gefunden! Wie heißt es richtig?", "richtig"); }
+          else { s.fehler++; melde(s.fehler > 1 ? "Tipp: " + tipp : "Dieses Wort stimmt. Lies noch einmal genau.", "falsch"); }
+          spiel.zeichne();
+        }
+      }, s.fertig && i === falsch ? w.replace(w.replace(rand, ""), richtig) : w));
+
+      const feld = el("input", { size: 14, autocomplete: "off", spellcheck: "false", autocapitalize: "off", "aria-label": "Richtiges Wort",
+        oninput: e => { s.eingabe = e.target.value; },
+        onkeydown: e => { if (e.key === "Enter") pruefen(); } });
+      feld.value = s.eingabe;
+
+      return [monster, el("p", {}, "Satz " + (s.nr + 1) + " von " + runde.length),
+        el("div", { class: "karten" }, ...karten),
+        s.wort !== null && !s.fertig && el("div", {}, feld, " ", el("button", { onclick: pruefen }, "Füttern")),
+        s.fertig && el("button", { onclick: () => { Object.assign(s, { nr: s.nr + 1, wort: null, eingabe: "", fertig: false, text: "", art: "", fehler: 0 }); spiel.zeichne(); } }, "Weiter"),
+        meldung(s.text, s.art)];
+    });
+  </script>
+</body>
+</html>
