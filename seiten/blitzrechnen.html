@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blitzrechnen</title>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <style>
+    .uhr { font-size: 22px; font-weight: 700; margin: 8px 0; }
+    .aufgabe-gross { font-size: 40px; font-weight: 800; text-align: center; margin: 8px 0; }
+    .feld { display: grid; gap: 8px; max-width: 360px; margin: 8px auto; }
+    .feld button { min-height: 58px; font-size: 26px; touch-action: manipulation; }
+    .rueckmeldung { text-align: center; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Blitzrechnen</h2>
+  <p>Rechne in 60 Sekunden so viele Aufgaben wie möglich. Tippe die Zahl ein und drücke OK (oder die Eingabetaste).</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js"></script>
+  <script>
+    const { el, meldung, starte } = Spiel;
+    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, aufgabe: null, eingabe: "", text: "", art: "" }, s => {
+      if (s.vorbei) return [Jogging.ergebnis(s)];
+      if (!s.laeuft) return [el("button", { onclick: start }, "▶️ Start")];
+      return [Jogging.uhr(spiel),
+        el("div", { class: "aufgabe-gross" }, s.aufgabe[0] + " = " + (s.eingabe || "?")),
+        meldung(s.text, s.art),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(3, 1fr)" },
+          ...["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map(t =>
+            el("button", { "aria-label": t === "⌫" ? "Löschen" : t, onclick: () => taste(t) }, t)))];
+    });
+    Jogging.takt(spiel);
+
+    function start() {
+      Jogging.starteUhr(spiel);
+      spiel.stand.aufgabe = Jogging.aufgabe();
+      spiel.zeichne();
+    }
+    function taste(t) {
+      const s = spiel.stand;
+      if (!s.laeuft) return;
+      if (t === "⌫") s.eingabe = s.eingabe.slice(0, -1);
+      else if (t === "OK") {
+        if (!s.eingabe) return;
+        const [frage, loesung] = s.aufgabe;
+        const ok = Number(s.eingabe) === loesung;
+        s.gesamt++;
+        if (ok) s.richtig++;
+        s.text = ok ? "✅ Richtig!" : "❌ " + frage + " = " + loesung;
+        s.art = ok ? "richtig" : "falsch";
+        s.eingabe = "";
+        s.aufgabe = Jogging.aufgabe(frage);
+      } else if (s.eingabe.length < 3) s.eingabe += t;
+      spiel.zeichne();
+    }
+    document.addEventListener("keydown", e => {
+      if (document.body.inert || !spiel.stand.laeuft) return;
+      const t = /^\d$/.test(e.key) ? e.key : e.key === "Backspace" ? "⌫" : e.key === "Enter" ? "OK" : null;
+      if (t) { e.preventDefault(); taste(t); }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Richtig oder falsch?</title>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <style>
+    .uhr { font-size: 22px; font-weight: 700; margin: 8px 0; }
+    .aufgabe-gross { font-size: 40px; font-weight: 800; text-align: center; margin: 8px 0; }
+    .feld { display: grid; gap: 8px; max-width: 360px; margin: 8px auto; }
+    .feld button { min-height: 58px; font-size: 26px; touch-action: manipulation; }
+    .rueckmeldung { text-align: center; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Richtig oder falsch?</h2>
+  <p>Stimmt die Rechnung? Entscheide in 60 Sekunden so oft wie möglich. Mit Tastatur: R oder ← für richtig, F oder → für falsch.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js"></script>
+  <script>
+    const { el, meldung, starte } = Spiel;
+    // Etwa die Hälfte der Gleichungen bekommt ein knapp falsches Ergebnis
+    function gleichung(vorher) {
+      const [frage, loesung] = Jogging.aufgabe(vorher);
+      const stimmt = Math.random() < 0.5;
+      let gezeigt = loesung;
+      if (!stimmt) {
+        const abweichungen = [-10, -2, -1, 1, 2, 10].filter(d => loesung + d >= 0);
+        gezeigt += abweichungen[Math.floor(Math.random() * abweichungen.length)];
+      }
+      return { frage, loesung, gezeigt, stimmt };
+    }
+    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, g: null, text: "", art: "" }, s => {
+      if (s.vorbei) return [Jogging.ergebnis(s)];
+      if (!s.laeuft) return [el("button", { onclick: start }, "▶️ Start")];
+      return [Jogging.uhr(spiel),
+        el("div", { class: "aufgabe-gross" }, s.g.frage + " = " + s.g.gezeigt),
+        meldung(s.text, s.art),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          el("button", { onclick: () => antworte(true) }, "✔️ Korrekt"),
+          el("button", { onclick: () => antworte(false) }, "✖️ Falsch"))];
+    });
+    Jogging.takt(spiel);
+
+    function start() {
+      Jogging.starteUhr(spiel);
+      spiel.stand.g = gleichung();
+      spiel.zeichne();
+    }
+    function antworte(sagtStimmt) {
+      const s = spiel.stand;
+      if (!s.laeuft) return;
+      const { frage, loesung, stimmt } = s.g;
+      const ok = sagtStimmt === stimmt;
+      s.gesamt++;
+      if (ok) s.richtig++;
+      s.text = ok ? "✅ Gut entschieden!" : "❌ Es ist " + frage + " = " + loesung;
+      s.art = ok ? "richtig" : "falsch";
+      s.g = gleichung(frage);
+      spiel.zeichne();
+    }
+    document.addEventListener("keydown", e => {
+      if (document.body.inert || !spiel.stand.laeuft || e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === "r" || k === "arrowleft") antworte(true);
+      else if (k === "f" || k === "arrowright") antworte(false);
+    });
+  </script>
+</body>
+</html>

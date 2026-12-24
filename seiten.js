@@ -6,5 +6,7 @@ window.SEITEN = [
   { titel: "Spiel: Fehler-Monster", datei: "seiten/fehler-monster.html" },
   { titel: "Spiel: Sortierkörbe", datei: "seiten/sortierkoerbe.html" },
   { titel: "Spiel: Geschichtenwürfel", datei: "seiten/geschichtenwuerfel.html" },
-  { titel: "Spiel zu zweit: Sieben auf einen Streich", datei: "seiten/sieben-streich.html" }
+  { titel: "Spiel zu zweit: Sieben auf einen Streich", datei: "seiten/sieben-streich.html" },
+  { titel: "Gehirnjogging: Blitzrechnen", datei: "seiten/blitzrechnen.html" },
+  { titel: "Gehirnjogging: Richtig oder falsch?", datei: "seiten/richtig-oder-falsch.html" }
 ];
