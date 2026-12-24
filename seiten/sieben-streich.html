@@ -15,6 +15,13 @@
     .blatt.chance { background: #ffd3dc; border-color: #9c2545; }
     .aktionen { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
     .aktionen button { min-height: 52px; flex: 1 1 140px; }
+    .blatt.doppelt { background: #c81e1e; border-color: #6f0d0d; color: #fff; outline: 3px solid #ff5a4f; outline-offset: 2px; }
+    .blaetter { padding: 3px; }
+    .warnung { font-weight: 800; color: var(--falsch); }
+    .gezogen { display: flex; gap: 14px; align-items: center; background: var(--flaeche); border: 3px solid var(--akzent); border-radius: 14px; padding: 12px; margin: 12px 0; }
+    .gezogen .blatt { width: 56px; height: 78px; font-size: 30px; flex: none; }
+    .blatt.frost { background: #c9f1ff; border-color: #0b6785; }
+    .blatt.drei { background: #e6d6ff; border-color: #5b2e9c; }
     ul { padding-left: 20px; margin: 8px 0; font-size: 16px; }
   </style>
 </head>
@@ -70,6 +77,7 @@
       for (const s of g.sp) g.ablage.push(...s.z, ...s.m, ...(s.chance ? ["chance"] : []));
       g.sp = g.sp.map(s => leer(s.punkte));
       g.runde++;
+      delete g.zuletzt;
       const start = (g.runde - 1) % 2;
       Object.assign(g, { phase: "zug", aufgaben: [], geben: [start, 1 - start], letzter: 1 - start, dran: start });
       sage(g, "Runde " + g.runde + " beginnt.");
@@ -80,10 +88,12 @@
     function ziehe(g, p, drei) {
       if (!g.stapel.length) { g.stapel = mische(g.ablage); g.ablage = []; sage(g, "Der Ablagestapel wird neu gemischt."); }
       const k = g.stapel.pop(), s = g.sp[p], wer = NAMEN[p];
+      g.zuletzt = { wer: p, k };
+      delete s.gerettet;
       if (typeof k === "number") {
         if (!s.z.includes(k)) { s.z.push(k); sage(g, wer + " zieht die " + k + "."); }
-        else if (s.chance) { s.chance = false; g.ablage.push(k, "chance"); sage(g, wer + " zieht noch eine " + k + ". Die Zweite Chance rettet!"); }
-        else { s.status = "raus"; g.ablage.push(k); sage(g, wer + " zieht noch eine " + k + " und ist raus."); }
+        else if (s.chance) { s.chance = false; s.gerettet = k; g.ablage.push(k, "chance"); sage(g, wer + " zieht noch eine " + k + ". Die Zweite Chance rettet!"); }
+        else { s.status = "raus"; s.doppelt = k; g.ablage.push(k); sage(g, wer + " zieht noch eine " + k + " und ist raus."); }
       } else if (k === "chance") {
         const o = g.sp[1 - p];
         if (!s.chance) { s.chance = true; sage(g, wer + " bekommt eine Zweite Chance."); }
@@ -173,7 +183,7 @@
       return e;
     };
     // Was beide sehen dürfen (ohne die verdeckten Karten)
-    const offen = g => ({ v: g.v, runde: g.runde, phase: g.phase, dran: g.dran, sp: g.sp, log: g.log,
+    const offen = g => ({ v: g.v, runde: g.runde, phase: g.phase, dran: g.dran, sp: g.sp, log: g.log, zuletzt: g.zuletzt,
       rest: g.stapel.length, aufgabe: g.aufgaben[0] || null });
 
     function verteile() {       // nur Lehrkraft
@@ -189,6 +199,25 @@
       zeichne();
     }
 
+    const karte = k => el("span", { class: "blatt" + (BILD[k] ? " " + k : typeof k === "string" ? " plus" : "") },
+      BILD[k] || String(k).replace("x", "×"));
+    // Große Anzeige: die Aktionskarte, über die entschieden wird, sonst die zuletzt gezogene Karte
+    function gezogen(g) {
+      let wer, k, text;
+      if (g.phase === "ziel") {
+        wer = g.dran; k = g.aufgabe.art;
+        text = "Aktionskarte „" + WORT[k] + "“";
+      } else if (g.zuletzt) {
+        ({ wer, k } = g.zuletzt);
+        text = BILD[k] ? "Aktionskarte „" + WORT[k] + "“" : "Karte " + String(k).replace("x", "×");
+        if (g.sp[wer].doppelt === k) text += " – doppelt!";
+      } else return null;
+      const bild = karte(k);
+      if (g.phase !== "ziel" && g.sp[wer].doppelt === k) bild.classList.add("doppelt");
+      return el("div", { class: "gezogen", role: "status" }, bild,
+        el("div", {}, el("div", {}, (wer === ich ? "Du hast" : NAMEN[wer] + " hat") + " gezogen:"), el("strong", {}, text)));
+    }
+
     function zeichne() {
       const g = sicht, meins = g.dran === ich && gesendet !== g.v, frei = gesendet !== g.v;
       const knopf = (text, art, ziel) => el("button", { onclick: () => zug(art, ziel) }, text);
@@ -197,9 +226,12 @@
         return el("div", { class: "spieler" + (laeuft && g.dran === p ? " dran" : "") },
           el("strong", {}, NAMEN[p] + (p === ich ? " (du)" : "") + ": " + s.punkte + " Punkte"),
           el("div", { class: "blaetter" },
-            ...s.z.map(k => el("span", { class: "blatt" }, String(k))),
+            ...s.z.map(k => el("span", { class: "blatt" + (k === s.doppelt ? " doppelt" : "") }, String(k))),
+            s.doppelt !== undefined && el("span", { class: "blatt doppelt" }, String(s.doppelt)),
             ...s.m.map(k => el("span", { class: "blatt plus" }, k.replace("x", "×"))),
             s.chance && el("span", { class: "blatt chance", title: "Zweite Chance" }, "❤️")),
+          s.gerettet !== undefined && el("div", {}, "❤️ Zweite Chance: die doppelte " + s.gerettet + " wurde abgewehrt."),
+          s.doppelt !== undefined && el("div", { class: "warnung" }, "💥 Die " + s.doppelt + " wurde doppelt gezogen."),
           el("div", {}, s.status === "raus" ? "💥 raus" : (s.status === "bleibt" ? "✋ steht · " : "") + "diese Runde: " + wert(s)));
       });
       let frage = "", knoepfe = [];
@@ -225,9 +257,11 @@
       }
       feld.replaceChildren(...[
         el("p", {}, "Runde " + g.runde + " · " + g.rest + " Karten im Stapel · Ziel: " + ZIEL),
-        ...spieler,
+        gezogen(g),
+        g.phase === "drei" && g.aufgabe.merk.length && el("div", {}, "Danach noch auszuführen: " + g.aufgabe.merk.map(k => BILD[k] + " " + WORT[k]).join(", ")),
         el("p", { "aria-live": "polite" }, el("strong", {}, frage)),
         el("div", { class: "aktionen" }, ...knoepfe),
+        ...spieler,
         el("ul", {}, ...g.log.map(t => el("li", {}, t))),
         ich === 0 && g.phase !== "sieg" && el("button", { class: "neu", onclick: starteNeu }, "Neues Spiel")
       ].filter(Boolean));
