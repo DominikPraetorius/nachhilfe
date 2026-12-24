@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sieben auf einen Streich</title>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <style>
+    .spieler { background: var(--flaeche); border: 3px solid transparent; border-radius: 14px; padding: 8px 12px; margin: 10px 0; }
+    .spieler.dran { border-color: var(--akzent); }
+    .blaetter { display: flex; flex-wrap: wrap; gap: 6px; min-height: 66px; margin: 6px 0; }
+    .blatt { width: 44px; height: 62px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 22px; color: #14213a; background: #cfe0ff; border: 2px solid #31518f; }
+    .blatt.plus { background: #ffe6a8; border-color: #8a6100; }
+    .blatt.chance { background: #ffd3dc; border-color: #9c2545; }
+    .aktionen { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .aktionen button { min-height: 52px; flex: 1 1 140px; }
+    ul { padding-left: 20px; margin: 8px 0; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Sieben auf einen Streich</h2>
+  <details>
+    <summary>Spielregeln</summary>
+    <ul>
+      <li>Ziehe Karten oder bleib stehen. Wer stehen bleibt, sichert die Punkte der Runde.</li>
+      <li>Ziehst du eine Zahl doppelt, bist du raus und bekommst in dieser Runde nichts.</li>
+      <li>Sieben verschiedene Zahlen beenden die Runde und bringen 15 Extrapunkte.</li>
+      <li>+2 bis +10 sind Zusatzpunkte. ×2 verdoppelt die Summe deiner Zahlen.</li>
+      <li>❄️ Einfrieren: Eine Person muss stehen bleiben.</li>
+      <li>3️⃣ Drei ziehen: Eine Person muss drei Karten ziehen.</li>
+      <li>❤️ Zweite Chance: rettet dich einmal vor einer doppelten Zahl.</li>
+      <li>Es gewinnt, wer am Ende einer Runde 200 Punkte erreicht hat und vorn liegt.</li>
+    </ul>
+  </details>
+  <div id="spiel"><p>Warte auf die Verbindung …</p></div>
+  <script>
+    const NAMEN = ["Lehrkraft", "Schüler"];
+    const ZIEL = 200;
+    const BILD = { frost: "❄️", drei: "3️⃣", chance: "❤️" };
+    const WORT = { frost: "Einfrieren", drei: "Drei ziehen", chance: "Zweite Chance" };
+
+    // ---------- Regeln (laufen nur bei der Lehrkraft) ----------
+    function neuerStapel() {
+      const k = [0];
+      for (let n = 1; n <= 12; n++) for (let i = 0; i < n; i++) k.push(n);
+      k.push("+2", "+4", "+6", "+8", "+10", "x2");
+      for (let i = 0; i < 3; i++) k.push("frost", "drei", "chance");
+      return mische(k);
+    }
+    function mische(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    const leer = punkte => ({ z: [], m: [], chance: false, status: "aktiv", punkte });
+    const wert = (s, sieben = s.z.length >= 7) => s.status === "raus" ? 0 :
+      s.z.reduce((a, b) => a + b, 0) * (s.m.includes("x2") ? 2 : 1) +
+      s.m.filter(m => m !== "x2").reduce((a, m) => a + Number(m), 0) + (sieben ? 15 : 0);
+
+    function neuesSpiel(v = 0) {
+      const g = { v, runde: 0, stapel: neuerStapel(), ablage: [], sp: [leer(0), leer(0)], log: [] };
+      neueRunde(g);
+      return g;
+    }
+    function neueRunde(g) {
+      for (const s of g.sp) g.ablage.push(...s.z, ...s.m, ...(s.chance ? ["chance"] : []));
+      g.sp = g.sp.map(s => leer(s.punkte));
+      g.runde++;
+      const start = (g.runde - 1) % 2;
+      Object.assign(g, { phase: "zug", aufgaben: [], geben: [start, 1 - start], letzter: 1 - start, dran: start });
+      sage(g, "Runde " + g.runde + " beginnt.");
+      weiter(g);
+    }
+    const sage = (g, t) => { g.log = [t, ...g.log].slice(0, 5); };
+
+    function ziehe(g, p, drei) {
+      if (!g.stapel.length) { g.stapel = mische(g.ablage); g.ablage = []; sage(g, "Der Ablagestapel wird neu gemischt."); }
+      const k = g.stapel.pop(), s = g.sp[p], wer = NAMEN[p];
+      if (typeof k === "number") {
+        if (!s.z.includes(k)) { s.z.push(k); sage(g, wer + " zieht die " + k + "."); }
+        else if (s.chance) { s.chance = false; g.ablage.push(k, "chance"); sage(g, wer + " zieht noch eine " + k + ". Die Zweite Chance rettet!"); }
+        else { s.status = "raus"; g.ablage.push(k); sage(g, wer + " zieht noch eine " + k + " und ist raus."); }
+      } else if (k === "chance") {
+        const o = g.sp[1 - p];
+        if (!s.chance) { s.chance = true; sage(g, wer + " bekommt eine Zweite Chance."); }
+        else if (o.status === "aktiv" && !o.chance) { o.chance = true; sage(g, wer + " gibt eine Zweite Chance weiter."); }
+        else { g.ablage.push(k); sage(g, "Eine weitere Zweite Chance wird abgelegt."); }
+      } else if (BILD[k]) {
+        sage(g, wer + " zieht „" + WORT[k] + "“.");
+        if (drei) drei.merk.push(k); else g.aufgaben.unshift({ t: "ziel", wer: p, art: k });
+      } else { s.m.push(k); sage(g, wer + " zieht " + k.replace("x", "×") + "."); }
+    }
+
+    function wende(g, art, ziel) {
+      g.ablage.push(art);
+      sage(g, WORT[art] + " trifft: " + NAMEN[ziel] + ".");
+      if (art === "frost") g.sp[ziel].status = "bleibt";
+      else g.aufgaben.unshift({ t: "drei", wer: ziel, rest: 3, merk: [] });
+    }
+
+    function rundenende(g) {
+      g.aufgaben.forEach(a => g.ablage.push(...(a.t === "ziel" ? [a.art] : a.merk)));
+      g.aufgaben = []; g.geben = [];
+      g.sp.forEach((s, p) => {
+        const w = wert(s);
+        s.punkte += w;
+        sage(g, NAMEN[p] + " bekommt " + w + " Punkte" + (s.z.length >= 7 ? " (mit Sieben-Bonus!)." : "."));
+      });
+      const [a, b] = g.sp.map(s => s.punkte);
+      g.phase = Math.max(a, b) >= ZIEL && a !== b ? "sieg" : "ende";
+    }
+
+    // Bringt das Spiel bis zur nächsten Entscheidung
+    function weiter(g) {
+      while (true) {
+        const aktiv = [0, 1].filter(p => g.sp[p].status === "aktiv");
+        if (g.sp.some(s => s.z.length >= 7) || !aktiv.length) return rundenende(g);
+        const a = g.aufgaben[0];
+        if (a) {
+          if (a.t === "ziel" && aktiv.length === 1) { g.aufgaben.shift(); wende(g, a.art, aktiv[0]); continue; }
+          if (a.t === "drei" && !aktiv.includes(a.wer)) { g.ablage.push(...a.merk); g.aufgaben.shift(); continue; }
+          g.phase = a.t; g.dran = a.wer; return;
+        }
+        if (g.geben.length) {
+          const p = g.geben.shift();
+          if (aktiv.includes(p)) ziehe(g, p);
+          continue;
+        }
+        g.phase = "zug";
+        g.dran = aktiv.includes(1 - g.letzter) ? 1 - g.letzter : g.letzter;
+        return;
+      }
+    }
+
+    function handle(g, p, zug, ziel) {
+      if (zug === "runde" && g.phase === "ende") neueRunde(g);
+      else if (p !== g.dran) return false;
+      else if (g.phase === "zug" && (zug === "ziehen" || zug === "bleiben")) {
+        g.letzter = p;
+        if (zug === "ziehen") ziehe(g, p);
+        else { g.sp[p].status = "bleibt"; sage(g, NAMEN[p] + " bleibt stehen."); }
+        weiter(g);
+      } else if (g.phase === "drei" && zug === "ziehen") {
+        const a = g.aufgaben[0];
+        ziehe(g, p, a);
+        a.rest--;
+        if (g.sp[p].status === "raus") { g.ablage.push(...a.merk); g.aufgaben.splice(g.aufgaben.indexOf(a), 1); }
+        else if (!a.rest) g.aufgaben.splice(0, 1, ...a.merk.map(art => ({ t: "ziel", wer: p, art })));
+        weiter(g);
+      } else if (g.phase === "ziel" && zug === "ziel" && g.sp[ziel]?.status === "aktiv") {
+        wende(g, g.aufgaben.shift().art, ziel);
+        weiter(g);
+      } else return false;
+      g.v++;
+      return true;
+    }
+
+    // ---------- Anzeige und Verbindung ----------
+    const feld = document.getElementById("spiel");
+    let ich = 1, sende = () => {}, spiel = null, sicht = null, gesendet = -1;
+
+    const el = (name, attribute = {}, ...kinder) => {
+      const e = document.createElement(name);
+      for (const [k, v] of Object.entries(attribute)) {
+        if (k === "onclick") e.onclick = v;
+        else if (v !== false) e.setAttribute(k, v === true ? "" : v);
+      }
+      e.append(...kinder.filter(Boolean));
+      return e;
+    };
+    // Was beide sehen dürfen (ohne die verdeckten Karten)
+    const offen = g => ({ v: g.v, runde: g.runde, phase: g.phase, dran: g.dran, sp: g.sp, log: g.log,
+      rest: g.stapel.length, aufgabe: g.aufgaben[0] || null });
+
+    function verteile() {       // nur Lehrkraft
+      try { sessionStorage.setItem("sieben", JSON.stringify(spiel)); } catch {}
+      sicht = offen(spiel);
+      sende({ stand: sicht });
+      zeichne();
+    }
+    function zug(art, ziel) {
+      if (ich === 0) { if (handle(spiel, 0, art, ziel)) verteile(); return; }
+      gesendet = sicht.v;
+      sende({ zug: art, ziel, v: sicht.v });
+      zeichne();
+    }
+
+    function zeichne() {
+      const g = sicht, meins = g.dran === ich && gesendet !== g.v, frei = gesendet !== g.v;
+      const knopf = (text, art, ziel) => el("button", { onclick: () => zug(art, ziel) }, text);
+      const spieler = [1 - ich, ich].map(p => {
+        const s = g.sp[p], laeuft = g.phase !== "ende" && g.phase !== "sieg";
+        return el("div", { class: "spieler" + (laeuft && g.dran === p ? " dran" : "") },
+          el("strong", {}, NAMEN[p] + (p === ich ? " (du)" : "") + ": " + s.punkte + " Punkte"),
+          el("div", { class: "blaetter" },
+            ...s.z.map(k => el("span", { class: "blatt" }, String(k))),
+            ...s.m.map(k => el("span", { class: "blatt plus" }, k.replace("x", "×"))),
+            s.chance && el("span", { class: "blatt chance", title: "Zweite Chance" }, "❤️")),
+          el("div", {}, s.status === "raus" ? "💥 raus" : (s.status === "bleibt" ? "✋ steht · " : "") + "diese Runde: " + wert(s)));
+      });
+      let frage = "", knoepfe = [];
+      if (g.phase === "sieg") {
+        const sieger = g.sp[0].punkte > g.sp[1].punkte ? 0 : 1;
+        frage = sieger === ich ? "🏆 Du hast gewonnen!" : "🏆 " + NAMEN[sieger] + " gewinnt!";
+        if (ich === 0) knoepfe = [el("button", { onclick: starteNeu }, "Neues Spiel")];
+      } else if (g.phase === "ende") {
+        frage = "Runde " + g.runde + " ist vorbei.";
+        if (frei) knoepfe = [knopf("Nächste Runde", "runde")];
+      } else if (!meins) {
+        frage = g.dran === ich ? "…" : NAMEN[g.dran] + " ist dran.";
+      } else if (g.phase === "zug") {
+        frage = "Du bist dran!";
+        knoepfe = [knopf("🃏 Karte ziehen", "ziehen"), knopf("✋ Stehen bleiben", "bleiben")];
+      } else if (g.phase === "drei") {
+        frage = "Drei ziehen: noch " + g.aufgabe.rest + (g.aufgabe.rest === 1 ? " Karte." : " Karten.");
+        knoepfe = [knopf("🃏 Karte ziehen", "ziehen")];
+      } else {
+        const art = g.aufgabe.art;
+        frage = BILD[art] + " " + WORT[art] + ": Wen soll es treffen?";
+        knoepfe = [0, 1].filter(p => g.sp[p].status === "aktiv").map(p => knopf(p === ich ? "Mich selbst" : NAMEN[p], "ziel", p));
+      }
+      feld.replaceChildren(...[
+        el("p", {}, "Runde " + g.runde + " · " + g.rest + " Karten im Stapel · Ziel: " + ZIEL),
+        ...spieler,
+        el("p", { "aria-live": "polite" }, el("strong", {}, frage)),
+        el("div", { class: "aktionen" }, ...knoepfe),
+        el("ul", {}, ...g.log.map(t => el("li", {}, t))),
+        ich === 0 && g.phase !== "sieg" && el("button", { class: "neu", onclick: starteNeu }, "Neues Spiel")
+      ].filter(Boolean));
+    }
+    function starteNeu() {
+      if (spiel.phase !== "sieg" && !confirm("Spielstand verwerfen und neu beginnen?")) return;
+      spiel = neuesSpiel(spiel.v + 1);
+      verteile();
+    }
+
+    // Wird von index.html bzw. lehrer.html aufgerufen
+    window.duell = {
+      starte(rolle, senden) {
+        ich = rolle === "lehrer" ? 0 : 1;
+        sende = senden;
+        if (ich === 0) {
+          try { spiel = JSON.parse(sessionStorage.getItem("sieben")); } catch {}
+          spiel ||= neuesSpiel();
+          verteile();
+        } else {
+          sende({ hallo: true });
+          // Gleicht verlorene Nachrichten aus
+          setInterval(() => sende({ hallo: true }), 3000);
+        }
+      },
+      empfange(d) {
+        if (ich === 0) {
+          if (!spiel) return;
+          if (d.zug && d.v === spiel.v && handle(spiel, 1, d.zug, d.ziel)) verteile();
+          else if (d.zug || d.hallo) sende({ stand: offen(spiel) });
+        } else if (d.stand) {
+          const neu = JSON.stringify(d.stand) !== JSON.stringify(sicht);
+          const verloren = gesendet === d.stand.v;    // Zug kam nicht an: Knöpfe wieder freigeben
+          if (verloren) gesendet = -1;
+          sicht = d.stand;
+          if (neu || verloren) zeichne();
+        }
+      }
+    };
+  </script>
+</body>
+</html>
