@@ -6,23 +6,42 @@
   <title>Sieben auf einen Streich</title>
   <link rel="stylesheet" href="../style.css?v=3">
   <style>
-    .spieler { background: var(--flaeche); border: 3px solid transparent; border-radius: 14px; padding: 8px 12px; margin: 10px 0; }
-    .spieler.dran { border-color: var(--akzent); }
-    .blaetter { display: flex; flex-wrap: wrap; gap: 6px; min-height: 66px; margin: 6px 0; }
-    .blatt { width: 44px; height: 62px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 22px; color: #14213a; background: #cfe0ff; border: 2px solid #31518f; }
-    .blatt.plus { background: #ffe6a8; border-color: #8a6100; }
-    .blatt.chance { background: #ffd3dc; border-color: #9c2545; }
-    .aktionen { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-    .aktionen button { min-height: 52px; flex: 1 1 140px; }
-    .blatt.doppelt { background: #c81e1e; border-color: #6f0d0d; color: #fff; outline: 3px solid #ff5a4f; outline-offset: 2px; }
-    .blaetter { padding: 3px; }
-    .warnung { font-weight: 800; color: var(--falsch); }
-    .gezogen { display: flex; gap: 14px; align-items: center; background: var(--flaeche); border: 3px solid var(--akzent); border-radius: 14px; padding: 12px; margin: 12px 0; }
-    .gezogen .blatt { width: 56px; height: 78px; font-size: 30px; flex: none; }
-    .blatt.frost { background: #c9f1ff; border-color: #0b6785; }
-    .blatt.drei { background: #e6d6ff; border-color: #5b2e9c; }
-    ul { padding-left: 20px; margin: 8px 0; font-size: 16px; }
+    h2 { font-size: 20px; margin: 0; }
+    details { font-size: 15px; }
+    .tischraum { perspective: 1000px; max-width: 620px; margin: 0 auto; }
+    .tisch { transform: rotateX(24deg); transform-style: preserve-3d; transform-origin: 50% 60%;
+      background: radial-gradient(ellipse at 50% 45%, #1f7a48 0%, #14532d 65%, #0e3d21 100%); color: #fff;
+      border: 10px solid #6b4423; border-radius: 28px; box-shadow: 0 14px 0 #3f2813, 0 28px 34px #0007; padding: 8px; }
+    .platz { transform-style: preserve-3d; border: 2px solid transparent; border-radius: 16px; padding: 4px 6px; font-size: 15px; line-height: 1.4; }
+    .platz.dran { border-color: #ffe27a; background: #ffffff14; }
+    .blaetter { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 60px; margin: 6px 0 2px; transform-style: preserve-3d; }
+    .blatt { position: relative; width: 40px; height: 58px; box-sizing: border-box; border-radius: 7px; display: flex; flex: none;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 21px; color: #14213a; border: 3px solid #fff;
+      background: #cfe0ff; box-shadow: 0 5px 6px #0008; transform: translateZ(8px); }
+    .platz .blatt:nth-child(odd) { transform: translateZ(8px) rotate(-2deg); }
+    .platz .blatt:nth-child(even) { transform: translateZ(8px) rotate(2deg); }
+    .blatt.plus { background: #ffe6a8; }
+    .blatt.chance { background: #ffd3dc; }
+    .blatt.frost { background: #c9f1ff; }
+    .blatt.drei { background: #e6d6ff; }
+    .blatt.doppelt { background: #c81e1e; border-color: #ffd0cc; color: #fff; outline: 3px solid #ff5a4f; outline-offset: 2px; }
+    .platz.raus .blatt:not(.doppelt) { filter: grayscale(1) brightness(.75); }
+    .ruecken { border-color: #fff; color: #ffe27a; background: repeating-linear-gradient(45deg, #1f3a68 0 6px, #2f5597 6px 12px); }
+    .warnung { font-weight: 800; background: #9c1f1b; border-radius: 8px; padding: 2px 8px; display: inline-block; }
+    .mitte { display: flex; justify-content: space-around; align-items: flex-end; margin: 8px 0; transform-style: preserve-3d; text-align: center; font-size: 13px; line-height: 1.3; }
+    .haufen { position: relative; width: 56px; height: 80px; margin: 0 auto 6px; transform-style: preserve-3d; padding: 0; border: 0; background: none; box-shadow: none; }
+    .haufen .blatt { position: absolute; left: 0; top: 0; width: 56px; height: 80px; font-size: 28px; }
+    .leer { position: absolute; inset: 0; border: 2px dashed #ffffff88; border-radius: 8px; }
+    button.haufen:enabled .blatt:last-child { outline: 4px solid #ffe27a; }
+    button.haufen:disabled { cursor: default; }
+    .gross-platz .blatt { width: 72px; height: 104px; font-size: 40px; margin: 0 auto 6px; transform: translateZ(30px); }
+    .aktionen { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+    .aktionen button { min-height: 48px; flex: 1 1 140px; }
+    .flug { position: fixed; z-index: 10; pointer-events: none; transform-style: preserve-3d; }
+    .flug .blatt { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; backface-visibility: hidden; }
+    .flug .blatt.ruecken { transform: rotateY(180deg); }
+    .frage { margin: 22px 0 0; text-align: center; }
+    ul { padding-left: 20px; margin: 8px 0; font-size: 15px; }
   </style>
 </head>
 <body>
@@ -89,6 +108,7 @@
       if (!g.stapel.length) { g.stapel = mische(g.ablage); g.ablage = []; sage(g, "Der Ablagestapel wird neu gemischt."); }
       const k = g.stapel.pop(), s = g.sp[p], wer = NAMEN[p];
       g.zuletzt = { wer: p, k };
+      g.nr = (g.nr || 0) + 1;
       delete s.gerettet;
       if (typeof k === "number") {
         if (!s.z.includes(k)) { s.z.push(k); sage(g, wer + " zieht die " + k + "."); }
@@ -183,7 +203,7 @@
       return e;
     };
     // Was beide sehen dürfen (ohne die verdeckten Karten)
-    const offen = g => ({ v: g.v, runde: g.runde, phase: g.phase, dran: g.dran, sp: g.sp, log: g.log, zuletzt: g.zuletzt,
+    const offen = g => ({ v: g.v, runde: g.runde, phase: g.phase, dran: g.dran, sp: g.sp, log: g.log, zuletzt: g.zuletzt, nr: g.nr || 0, weg: { n: g.ablage.length, oben: g.ablage.at(-1) },
       rest: g.stapel.length, aufgabe: g.aufgaben[0] || null });
 
     function verteile() {       // nur Lehrkraft
@@ -201,39 +221,73 @@
 
     const karte = k => el("span", { class: "blatt" + (BILD[k] ? " " + k : typeof k === "string" ? " plus" : "") },
       BILD[k] || String(k).replace("x", "×"));
-    // Große Anzeige: die Aktionskarte, über die entschieden wird, sonst die zuletzt gezogene Karte
-    function gezogen(g) {
-      let wer, k, text;
-      if (g.phase === "ziel") {
-        wer = g.dran; k = g.aufgabe.art;
-        text = "Aktionskarte „" + WORT[k] + "“";
-      } else if (g.zuletzt) {
-        ({ wer, k } = g.zuletzt);
-        text = BILD[k] ? "Aktionskarte „" + WORT[k] + "“" : "Karte " + String(k).replace("x", "×");
-        if (g.sp[wer].doppelt === k) text += " – doppelt!";
-      } else return null;
-      const bild = karte(k);
-      if (g.phase !== "ziel" && g.sp[wer].doppelt === k) bild.classList.add("doppelt");
-      return el("div", { class: "gezogen", role: "status" }, bild,
-        el("div", {}, el("div", {}, (wer === ich ? "Du hast" : NAMEN[wer] + " hat") + " gezogen:"), el("strong", {}, text)));
+    const ruecken = () => el("span", { class: "blatt ruecken" }, "7");
+    const hebe = (e, z, dreh = 0) => { e.style.transform = "translateZ(" + z + "px) rotate(" + dreh + "deg)"; return e; };
+
+    function platz(g, p) {
+      const s = g.sp[p], laeuft = g.phase !== "ende" && g.phase !== "sieg";
+      const zahlen = s.z.map(k => { const b = karte(k); if (k === s.doppelt) b.classList.add("doppelt"); return b; });
+      if (s.doppelt !== undefined) { const b = karte(s.doppelt); b.classList.add("doppelt"); zahlen.push(b); }
+      const kopf = el("div", {}, el("strong", {}, NAMEN[p] + (p === ich ? " (du)" : "") + ": " + s.punkte + " Punkte"),
+        " · Runde: " + wert(s) + (s.status === "raus" ? " · 💥 raus" : s.status === "bleibt" ? " · ✋ steht" : ""));
+      const reihe = el("div", { class: "blaetter" }, ...zahlen, ...s.m.map(karte), s.chance && karte("chance"));
+      return el("div", { class: "platz" + (laeuft && g.dran === p ? " dran" : "") + (s.status === "raus" ? " raus" : ""), "data-p": String(p) },
+        ...(p === ich ? [reihe, kopf] : [kopf, reihe]),
+        s.gerettet !== undefined && el("div", {}, "❤️ Zweite Chance: die doppelte " + s.gerettet + " wurde abgewehrt."),
+        s.doppelt !== undefined && el("div", { class: "warnung" }, "💥 Die " + s.doppelt + " wurde doppelt gezogen."));
+    }
+
+    function mitte(g, darfZiehen) {
+      const stapel = el("button", { class: "haufen", "aria-label": "Nachziehstapel: Karte ziehen", disabled: !darfZiehen, onclick: () => zug("ziehen") },
+        ...Array.from({ length: Math.ceil(g.rest / 7) }, (_, i) => hebe(ruecken(), 2 + i * 2.5)));
+      const n = g.weg.n;
+      const ablage = el("div", { class: "haufen" }, el("span", { class: "leer" }),
+        ...Array.from({ length: Math.ceil(n / 7) }, (_, i) => {
+          const oben = i === Math.ceil(n / 7) - 1;
+          return hebe(oben ? karte(g.weg.oben) : ruecken(), 2 + i * 2.5, (i * 37) % 17 - 8);
+        }));
+      // Mitte: die Aktionskarte, über die entschieden wird, sonst die zuletzt gezogene Karte
+      let wer, k, text = "";
+      if (g.phase === "ziel") { wer = g.dran; k = g.aufgabe.art; }
+      else if (g.zuletzt) ({ wer, k } = g.zuletzt);
+      let gross = el("div", { class: "gross-platz" });
+      if (k !== undefined) {
+        const b = karte(k);
+        if (g.phase !== "ziel" && g.sp[wer].doppelt === k) b.classList.add("doppelt");
+        text = BILD[k] ? "Aktionskarte „" + WORT[k] + "“" : "Karte " + String(k).replace("x", "×") + (g.sp[wer].doppelt === k ? " – doppelt!" : "");
+        gross.append(b, el("div", {}, (wer === ich ? "Du hast" : NAMEN[wer] + " hat") + " gezogen:"), el("strong", {}, text));
+      }
+      return el("div", { class: "mitte" },
+        el("div", {}, stapel, el("div", {}, "Stapel: " + g.rest)), gross,
+        el("div", {}, ablage, el("div", {}, "Ablage: " + n)));
+    }
+
+    // Die gezogene Karte fliegt vom Stapel an ihren Platz und dreht sich dabei um
+    let gezeigt = null;
+    function fliege(g) {
+      const neu = gezeigt !== null && g.nr > gezeigt;
+      gezeigt = g.nr;
+      if (!neu || !g.zuletzt || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const { wer, k } = g.zuletzt, text = karte(k).textContent;
+      const reihe = [...feld.querySelectorAll('.platz[data-p="' + wer + '"] .blatt')].reverse();
+      const ziel = reihe.find(b => b.textContent === text) || feld.querySelector(".gross-platz .blatt");
+      const von = feld.querySelector("button.haufen")?.getBoundingClientRect();
+      if (!ziel || !von) return;
+      const nach = ziel.getBoundingClientRect();
+      const vorne = ziel.cloneNode(true); vorne.removeAttribute("style");
+      const flug = el("div", { class: "flug" }, vorne, ruecken());
+      document.querySelectorAll(".flug").forEach(f => f.remove());
+      document.body.append(flug);
+      ziel.style.visibility = "hidden";
+      const lage = (r, w) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", transform: "perspective(600px) rotateY(" + w + "deg)" });
+      const ende = () => { flug.remove(); ziel.style.visibility = ""; };
+      const lauf = flug.animate([lage(von, 180), lage(nach, 0)], { duration: 650, easing: "ease-in-out", fill: "forwards" });
+      lauf.onfinish = lauf.oncancel = ende;
     }
 
     function zeichne() {
       const g = sicht, meins = g.dran === ich && gesendet !== g.v, frei = gesendet !== g.v;
       const knopf = (text, art, ziel) => el("button", { onclick: () => zug(art, ziel) }, text);
-      const spieler = [1 - ich, ich].map(p => {
-        const s = g.sp[p], laeuft = g.phase !== "ende" && g.phase !== "sieg";
-        return el("div", { class: "spieler" + (laeuft && g.dran === p ? " dran" : "") },
-          el("strong", {}, NAMEN[p] + (p === ich ? " (du)" : "") + ": " + s.punkte + " Punkte"),
-          el("div", { class: "blaetter" },
-            ...s.z.map(k => el("span", { class: "blatt" + (k === s.doppelt ? " doppelt" : "") }, String(k))),
-            s.doppelt !== undefined && el("span", { class: "blatt doppelt" }, String(s.doppelt)),
-            ...s.m.map(k => el("span", { class: "blatt plus" }, k.replace("x", "×"))),
-            s.chance && el("span", { class: "blatt chance", title: "Zweite Chance" }, "❤️")),
-          s.gerettet !== undefined && el("div", {}, "❤️ Zweite Chance: die doppelte " + s.gerettet + " wurde abgewehrt."),
-          s.doppelt !== undefined && el("div", { class: "warnung" }, "💥 Die " + s.doppelt + " wurde doppelt gezogen."),
-          el("div", {}, s.status === "raus" ? "💥 raus" : (s.status === "bleibt" ? "✋ steht · " : "") + "diese Runde: " + wert(s)));
-      });
       let frage = "", knoepfe = [];
       if (g.phase === "sieg") {
         const sieger = g.sp[0].punkte > g.sp[1].punkte ? 0 : 1;
@@ -256,15 +310,16 @@
         knoepfe = [0, 1].filter(p => g.sp[p].status === "aktiv").map(p => knopf(p === ich ? "Mich selbst" : NAMEN[p], "ziel", p));
       }
       feld.replaceChildren(...[
-        el("p", {}, "Runde " + g.runde + " · " + g.rest + " Karten im Stapel · Ziel: " + ZIEL),
-        gezogen(g),
-        g.phase === "drei" && g.aufgabe.merk.length && el("div", {}, "Danach noch auszuführen: " + g.aufgabe.merk.map(k => BILD[k] + " " + WORT[k]).join(", ")),
-        el("p", { "aria-live": "polite" }, el("strong", {}, frage)),
+        el("div", { class: "tischraum" }, el("div", { class: "tisch" },
+          platz(g, 1 - ich), mitte(g, meins && (g.phase === "zug" || g.phase === "drei")), platz(g, ich))),
+        el("p", { class: "frage", "aria-live": "polite" }, el("strong", {}, frage)),
         el("div", { class: "aktionen" }, ...knoepfe),
-        ...spieler,
+        g.phase === "drei" && g.aufgabe.merk.length && el("div", {}, "Danach noch auszuführen: " + g.aufgabe.merk.map(k => BILD[k] + " " + WORT[k]).join(", ")),
+        el("div", {}, "Runde " + g.runde + " · Ziel: " + ZIEL + " Punkte"),
         el("ul", {}, ...g.log.map(t => el("li", {}, t))),
         ich === 0 && g.phase !== "sieg" && el("button", { class: "neu", onclick: starteNeu }, "Neues Spiel")
       ].filter(Boolean));
+      fliege(g);
     }
     function starteNeu() {
       if (spiel.phase !== "sieg" && !confirm("Spielstand verwerfen und neu beginnen?")) return;
