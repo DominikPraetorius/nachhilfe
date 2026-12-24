@@ -18,7 +18,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="seiten.js?v=4"></script>
+  <script src="seiten.js?v=5"></script>
   <script src="live.js?v=3"></script>
   <script>
     const url = new URL(location.href);
@@ -33,7 +33,12 @@
 
     const wahl = document.getElementById("wahl");
     const rahmen = document.getElementById("rahmen");
-    SEITEN.forEach(s => wahl.add(new Option(s.titel, s.datei)));
+    const gruppen = {};                     // je Kategorie eine Gruppe in der Auswahlliste
+    SEITEN.forEach(s => {
+      const name = s.kategorie || "Sonstiges";
+      if (!gruppen[name]) wahl.append(gruppen[name] = Object.assign(document.createElement("optgroup"), { label: name }));
+      gruppen[name].append(new Option(s.titel, s.datei));
+    });
     let aktiv = "", auswahl = "", letzter = null, senden = () => {};
 
     function zeige(datei) {
