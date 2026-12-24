@@ -20,12 +20,12 @@
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js"></script>
+  <script src="../jogging.js?v=2"></script>
   <script>
     const { el, meldung, starte } = Spiel;
     const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, aufgabe: null, eingabe: "", text: "", art: "" }, s => {
       if (s.vorbei) return [Jogging.ergebnis(s)];
-      if (!s.laeuft) return [el("button", { onclick: start }, "▶️ Start")];
+      if (!s.laeuft) return [Jogging.wahl(start)];
       return [Jogging.uhr(spiel),
         el("div", { class: "aufgabe-gross" }, s.aufgabe[0] + " = " + (s.eingabe || "?")),
         meldung(s.text, s.art),
@@ -35,9 +35,10 @@
     });
     Jogging.takt(spiel);
 
-    function start() {
+    function start(stufe) {
+      spiel.stand.stufe = stufe;
       Jogging.starteUhr(spiel);
-      spiel.stand.aufgabe = Jogging.aufgabe();
+      spiel.stand.aufgabe = Jogging.aufgabe(stufe);
       spiel.zeichne();
     }
     function taste(t) {
@@ -53,7 +54,7 @@
         s.text = ok ? "✅ Richtig!" : "❌ " + frage + " = " + loesung;
         s.art = ok ? "richtig" : "falsch";
         s.eingabe = "";
-        s.aufgabe = Jogging.aufgabe(frage);
+        s.aufgabe = Jogging.aufgabe(s.stufe, frage);
       } else if (s.eingabe.length < 3) s.eingabe += t;
       spiel.zeichne();
     }

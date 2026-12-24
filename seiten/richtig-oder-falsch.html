@@ -20,12 +20,12 @@
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js"></script>
+  <script src="../jogging.js?v=2"></script>
   <script>
     const { el, meldung, starte } = Spiel;
     // Etwa die Hälfte der Gleichungen bekommt ein knapp falsches Ergebnis
-    function gleichung(vorher) {
-      const [frage, loesung] = Jogging.aufgabe(vorher);
+    function gleichung(stufe, vorher) {
+      const [frage, loesung] = Jogging.aufgabe(stufe, vorher);
       const stimmt = Math.random() < 0.5;
       let gezeigt = loesung;
       if (!stimmt) {
@@ -36,7 +36,7 @@
     }
     const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, g: null, text: "", art: "" }, s => {
       if (s.vorbei) return [Jogging.ergebnis(s)];
-      if (!s.laeuft) return [el("button", { onclick: start }, "▶️ Start")];
+      if (!s.laeuft) return [Jogging.wahl(start)];
       return [Jogging.uhr(spiel),
         el("div", { class: "aufgabe-gross" }, s.g.frage + " = " + s.g.gezeigt),
         meldung(s.text, s.art),
@@ -46,9 +46,10 @@
     });
     Jogging.takt(spiel);
 
-    function start() {
+    function start(stufe) {
+      spiel.stand.stufe = stufe;
       Jogging.starteUhr(spiel);
-      spiel.stand.g = gleichung();
+      spiel.stand.g = gleichung(stufe);
       spiel.zeichne();
     }
     function antworte(sagtStimmt) {
@@ -60,7 +61,7 @@
       if (ok) s.richtig++;
       s.text = ok ? "✅ Gut entschieden!" : "❌ Es ist " + frage + " = " + loesung;
       s.art = ok ? "richtig" : "falsch";
-      s.g = gleichung(frage);
+      s.g = gleichung(s.stufe, frage);
       spiel.zeichne();
     }
     document.addEventListener("keydown", e => {
