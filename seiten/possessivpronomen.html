@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Possessivpronomen</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Possessivpronomen</h2>
   <p>Setze das passende Wort ein. In Klammern steht, wem etwas gehört. Du bekommst 10 zufällige Aufgaben.</p>
   <div id="aufgaben"></div>
@@ -76,7 +77,48 @@
         tipps: ["Das Grundwort ist „ihr“.", "Wem? Dativ, männlich: Endung -em."] }
       // Deine Ergänzung: weitere Aufgaben nach demselben Muster (Komma davor nicht vergessen)
     ];
+
+    // Zusätzlich automatisch gebildete Aufgaben (Nomen oder Verben einfach ergänzen)
+    (() => {
+      const WER = [["Ich", "ich", "mein"], ["Du", "du", "dein"], ["Tom", "er", "sein"], ["Mia", "sie, Mia", "ihr"],
+        ["Wir", "wir", "unser"], ["Ihr", "ihr", "euer"], ["Die Kinder", "sie, die Kinder", "ihr"]];
+      // Verbformen in der Reihenfolge von WER
+      const form = s => s.split(" ");
+      const SACHEN = {
+        m: "Ball Rucksack Schal Schlüssel Füller Mantel", f: "Mütze Tasche Jacke Brille Trinkflasche Puppe",
+        n: "Buch Heft Fahrrad Brot Lineal Handtuch", pl: "Schuhe Stifte Socken"
+      };
+      const PERSONEN = { m: "Bruder Vater Opa Onkel", f: "Schwester Mutter Oma Tante" };
+      const ENDUNG = { Akkusativ: { m: "en", f: "e", n: "", pl: "e" }, Dativ: { m: "em", f: "er" } };
+      const GENUS = { m: "männlich", f: "weiblich", n: "sächlich", pl: "Mehrzahl" };
+      const MUSTER = [
+        [form("suche suchst sucht sucht suchen sucht suchen"), "", SACHEN, "Akkusativ", "Wen oder was?"],
+        [form("finde findest findet findet finden findet finden"), "", SACHEN, "Akkusativ", "Wen oder was?"],
+        [form("hole holst holt holt holen holt holen"), "", SACHEN, "Akkusativ", "Wen oder was?"],
+        [form("besuche besuchst besucht besucht besuchen besucht besuchen"), "", PERSONEN, "Akkusativ", "Wen oder was?"],
+        [form("helfe hilfst hilft hilft helfen helft helfen"), "", PERSONEN, "Dativ", "Wem?"],
+        [form("danke dankst dankt dankt danken dankt danken"), "", PERSONEN, "Dativ", "Wem?"],
+        [form("spiele spielst spielt spielt spielen spielt spielen"), " mit", PERSONEN, "Dativ", "Mit wem?"]
+      ];
+      for (const [verben, mit, nomen, fall, frage] of MUSTER)
+        for (const [genus, liste] of Object.entries(nomen))
+          for (const wort of liste.split(" "))
+            WER.forEach(([subjekt, klammer, stamm], i) => {
+              const endung = ENDUNG[fall][genus];
+              const kurz = stamm === "euer" && endung ? "eur" : stamm;
+              AUFGABEN.push({
+                satz: subjekt + " " + verben[i] + mit + " ___ " + wort + ". (" + klammer + ")",
+                loesungen: [kurz + endung],
+                hinweis: eingabe => !eingabe.startsWith(kurz) && !eingabe.startsWith(stamm)
+                  ? "Zu „" + klammer.split(",")[0] + "“ gehört „" + stamm + "“."
+                  : "Prüfe die Endung. Frage: " + frage,
+                tipps: ["Das Grundwort ist „" + stamm + "“.",
+                  frage + " " + fall + ", " + GENUS[genus] + ": " + (endung ? "Endung -" + endung + "." : "keine Endung.")]
+              });
+            });
+    })();
   </script>
-  <script src="../uebung.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../uebung.js?v=2"></script>
 </body>
 </html>

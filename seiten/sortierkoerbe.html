@@ -4,32 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sortierkörbe</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Sortierkörbe</h2>
   <p>Tippe zuerst ein Wort an und dann den passenden Korb.</p>
   <div id="spiel"></div>
-  <script src="../spiel.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../spiel.js?v=2"></script>
   <script>
     const { starte, mische, el, meldung } = Spiel;
-    // Neues Thema: einfach eine weitere Gruppe nach diesem Muster ergänzen.
+    // Neues Thema: einfach eine weitere Gruppe nach diesem Muster ergänzen (Wörter mit Leerzeichen getrennt).
     const THEMEN = {
       "Artikel": {
-        "der": ["Baum", "Hund", "Löffel", "Stuhl", "Apfel", "Garten"],
-        "die": ["Lampe", "Katze", "Schule", "Gabel", "Blume", "Tür"],
-        "das": ["Haus", "Buch", "Fenster", "Messer", "Kind", "Bett"]
+        "der": "Baum Hund Löffel Stuhl Apfel Garten Tisch Ball Schuh Vogel Berg Fluss Mond Stern Regen Schnee Bus Zug Hut Mantel Fisch Käse Kuchen Teller Becher Schrank Teppich Spiegel Frosch Igel",
+        "die": "Lampe Katze Schule Gabel Blume Tür Tasche Uhr Sonne Wolke Straße Brücke Jacke Hose Mütze Maus Biene Ente Birne Suppe Tasse Flasche Kerze Leiter Feder Insel Wiese Trommel Puppe Brille",
+        "das": "Haus Buch Fenster Messer Kind Bett Auto Fahrrad Schiff Flugzeug Pferd Schaf Huhn Zebra Ei Brot Glas Heft Lineal Sofa Regal Bild Dach Schloss Feuer Blatt Nest Boot Kissen Handtuch"
       },
       "Wortarten": {
-        "Nomen": ["Freude", "Wald", "Idee", "Fahrrad", "Angst", "Wolke"],
-        "Verben": ["laufen", "denken", "lachen", "schlafen", "schreiben", "helfen"],
-        "Adjektive": ["schnell", "leise", "bunt", "mutig", "nass", "freundlich"]
+        "Nomen": "Freude Wald Idee Fahrrad Angst Wolke Glück Mut Traum Freund Stadt Winter Pause Geschichte Hunger Spaß Insel Abend Geburtstag Ferien Lehrer Schmetterling Gewitter Ruhe Wunsch Rätsel",
+        "Verben": "laufen denken lachen schlafen schreiben helfen springen lesen singen tanzen klettern kochen backen malen rechnen fragen träumen flüstern rufen suchen finden werfen fangen bauen schwimmen wachsen",
+        "Adjektive": "schnell leise bunt mutig nass freundlich langsam laut kalt warm groß klein fröhlich traurig müde hungrig weich hart sauber schmutzig lustig klug ängstlich spitz rund süß"
       }
     };
     const runden = {};
-    for (const [name, koerbe] of Object.entries(THEMEN))
-      runden[name] = mische(Object.entries(koerbe).flatMap(([korb, woerter]) =>
-        mische(woerter).slice(0, 4).map(wort => ({ wort, korb }))));
+    for (const [thema, koerbe] of Object.entries(THEMEN))
+      runden[thema] = mische(Object.entries(koerbe).flatMap(([korb, text]) => {
+        const alle = text.split(" "), name = (thema + "_" + korb).replace(/\W/g, "");
+        return Auswahl.runde(name, alle.length, 4).map(id => ({ wort: alle[id], korb, name, id }));
+      }));
 
     const leer = thema => ({ thema, gewaehlt: null, korb: {}, text: "", art: "" });
     const spiel = starte(leer("Artikel"), s => {
@@ -48,7 +52,7 @@
           class: "korb",
           onclick: () => {
             if (s.gewaehlt === null) { s.text = "Tippe zuerst ein Wort an."; s.art = ""; }
-            else if (woerter[s.gewaehlt].korb === korb) { s.korb[s.gewaehlt] = korb; s.gewaehlt = null; s.text = "Passt!"; s.art = "richtig"; }
+            else if (woerter[s.gewaehlt].korb === korb) { s.korb[s.gewaehlt] = korb; Auswahl.erledigt(woerter[s.gewaehlt].name, woerter[s.gewaehlt].id); s.gewaehlt = null; s.text = "Passt!"; s.art = "richtig"; }
             else {
               s.text = s.thema === "Artikel" ? "Probiere laut: „" + korb + " " + woerter[s.gewaehlt].wort + "“ – klingt das richtig?"
                 : "Frage dich: Ist es ein Ding, eine Tätigkeit oder eine Eigenschaft?";

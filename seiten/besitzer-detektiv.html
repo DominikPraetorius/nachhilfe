@@ -4,37 +4,96 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Besitzer-Detektiv</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Besitzer-Detektiv</h2>
   <p>Alles liegt durcheinander! Wähle bei jedem Fundstück das richtige Wort.</p>
   <div id="spiel"></div>
-  <script src="../spiel.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../spiel.js?v=2"></script>
   <script>
     const { starte, mische, el, meldung } = Spiel;
     // Neue Dinge: [Bild, Artikel, Wort]. "pl" steht für die Mehrzahl.
     const DINGE = [
-      ["⚽", "der", "Ball"], ["🎒", "der", "Rucksack"], ["🧣", "der", "Schal"], ["🔑", "der", "Schlüssel"],
-      ["🧢", "die", "Mütze"], ["👜", "die", "Tasche"], ["🍌", "die", "Banane"], ["⌚", "die", "Uhr"],
-      ["📕", "das", "Buch"], ["🚲", "das", "Fahrrad"], ["🥪", "das", "Brot"], ["📓", "das", "Heft"],
-      ["👟", "pl", "Schuhe"], ["🧦", "pl", "Socken"], ["🖍️", "pl", "Stifte"]
+      ["⚽", "der", "Ball"],
+      ["🎒", "der", "Rucksack"],
+      ["🧣", "der", "Schal"],
+      ["🔑", "der", "Schlüssel"],
+      ["🧥", "der", "Mantel"],
+      ["🎩", "der", "Hut"],
+      ["🖊️", "der", "Füller"],
+      ["🪁", "der", "Drachen"],
+      ["🧸", "der", "Teddy"],
+      ["☂️", "der", "Schirm"],
+      ["🛴", "der", "Roller"],
+      ["🪀", "der", "Kreisel"],
+      ["🖌️", "der", "Pinsel"],
+      ["🧤", "der", "Handschuh"],
+      ["📅", "der", "Kalender"],
+      ["🧢", "die", "Mütze"],
+      ["👜", "die", "Tasche"],
+      ["🍌", "die", "Banane"],
+      ["⌚", "die", "Uhr"],
+      ["👓", "die", "Brille"],
+      ["🧃", "die", "Trinkflasche"],
+      ["🎸", "die", "Gitarre"],
+      ["🧴", "die", "Creme"],
+      ["🪆", "die", "Puppe"],
+      ["🍐", "die", "Birne"],
+      ["🧩", "die", "Schachtel"],
+      ["🔦", "die", "Taschenlampe"],
+      ["🎺", "die", "Trompete"],
+      ["🥄", "die", "Schaufel"],
+      ["📷", "die", "Kamera"],
+      ["📕", "das", "Buch"],
+      ["🚲", "das", "Fahrrad"],
+      ["🥪", "das", "Brot"],
+      ["📓", "das", "Heft"],
+      ["📏", "das", "Lineal"],
+      ["🛹", "das", "Skateboard"],
+      ["⛵", "das", "Boot"],
+      ["🧩", "das", "Puzzle"],
+      ["🎁", "das", "Geschenk"],
+      ["📱", "das", "Handy"],
+      ["🚗", "das", "Auto"],
+      ["🪢", "das", "Seil"],
+      ["🖼️", "das", "Bild"],
+      ["👕", "das", "Shirt"],
+      ["🎲", "das", "Spiel"],
+      ["👟", "pl", "Schuhe"],
+      ["🧦", "pl", "Socken"],
+      ["🖍️", "pl", "Stifte"],
+      ["🧤", "pl", "Handschuhe"],
+      ["✂️", "pl", "Scheren"],
+      ["🃏", "pl", "Karten"],
+      ["👢", "pl", "Stiefel"],
+      ["🎨", "pl", "Farben"],
+      ["🍪", "pl", "Kekse"],
+      ["🧱", "pl", "Bausteine"]
     ];
     // [Name im Satz, Stamm des Possessivpronomens, Frage-Hilfe]
     const BESITZER = [
       ["Tom", "sein", "Tom ist „er“."], ["Mia", "ihr", "Mia ist „sie“."],
-      ["dem Baby", "sein", "Das Baby ist „es“."], ["Ali und Lea", "ihr", "Ali und Lea sind „sie“ (Mehrzahl)."]
+      ["Ben", "sein", "Ben ist „er“."], ["Emma", "ihr", "Emma ist „sie“."],
+      ["dem Baby", "sein", "Das Baby ist „es“."], ["Ali und Lea", "ihr", "Ali und Lea sind „sie“ (Mehrzahl)."],
+      ["der Oma", "ihr", "Die Oma ist „sie“."], ["dem Opa", "sein", "Der Opa ist „er“."],
+      ["Frau Yilmaz", "ihr", "Frau Yilmaz ist „sie“."], ["den Zwillingen", "ihr", "Die Zwillinge sind „sie“ (Mehrzahl)."]
     ];
-    const runde = mische(DINGE).slice(0, 8).map((d, i) => ({ d, b: BESITZER[i % 4] }));
+    // Jede Kombination aus Ding und Besitzer ist eine eigene Aufgabe; pro Runde jedes Ding nur einmal.
+    const n = BESITZER.length;
+    const ids = Auswahl.runde("besitzer", DINGE.length * n, 8, i => Math.floor(i / n));
+    const runde = ids.map(i => ({ id: i, d: DINGE[Math.floor(i / n)], b: BESITZER[i % n] }));
     const formen = ["sein", "seine", "ihr", "ihre"];
 
     const spiel = starte({ wahl: runde.map(() => ""), fehler: runde.map(() => 0) }, s => {
       let richtig = 0;
-      const kacheln = runde.map(({ d: [bild, artikel, wort], b: [name, stamm, hilfe] }, i) => {
+      const kacheln = runde.map(({ id, d: [bild, artikel, wort], b: [name, stamm, hilfe] }, i) => {
         const mitE = artikel === "die" || artikel === "pl";
         const loesung = stamm + (mitE ? "e" : "");
         const ok = s.wahl[i] === loesung;
-        if (ok) richtig++;
+        if (ok) { richtig++; Auswahl.erledigt("besitzer", id); }
         const wahl = el("select", { "aria-label": "Wort für " + wort, disabled: ok, onchange: e => {
           s.wahl[i] = e.target.value;
           if (e.target.value && e.target.value !== loesung) s.fehler[i]++;

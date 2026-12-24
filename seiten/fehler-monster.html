@@ -4,31 +4,93 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fehler-Monster</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Fehler-Monster</h2>
   <p>Das Monster frisst nur Fehler! In jedem Satz ist ein Wort falsch. Tippe es an und schreibe es richtig.</p>
   <div id="spiel"></div>
-  <script src="../spiel.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../spiel.js?v=2"></script>
   <script>
     const { starte, mische, el, meldung } = Spiel;
-    // [Satz, Nummer des falschen Wortes (ab 0), richtiges Wort, Tipp]
+    // [Satz mit {falsch|richtig}, Tipp]
     const SAETZE = [
-      ["Der hund rennt durch den Garten.", 1, "Hund", "Achte auf Nomen."],
-      ["Am Morgen trinke ich ein glas Saft.", 5, "Glas", "Achte auf Nomen."],
-      ["Die Kinder spilen im Hof.", 2, "spielen", "Achte auf ein langes i."],
-      ["Wir komen heute später.", 1, "kommen", "Sprich das Wort mit kurzem o."],
-      ["Lisa hilft ihren Bruder.", 2, "ihrem", "Wem hilft Lisa?"],
-      ["Er packt seine Rucksack.", 2, "seinen", "Es heißt „der Rucksack“. Wen oder was packt er?"],
-      ["Du liest gern Bücher und Er auch.", 5, "er", "Pronomen mitten im Satz schreibt man klein."],
-      ["Die Sone scheint sehr warm.", 1, "Sonne", "Sprich das Wort mit kurzem o."],
-      ["Meine Schwester fährt mit den Bus.", 4, "dem", "Nach „mit“ steht der Dativ."],
-      ["Ich glaube, das es bald regnet.", 2, "dass", "Kannst du „dieses“ oder „welches“ einsetzen?"],
-      ["Der Vogel fliegt Hoch am Himmel.", 3, "hoch", "Wie fliegt er? Das ist ein Adjektiv."],
-      ["Viele Blumen blüht im Frühling.", 2, "blühen", "Eine Blume oder viele?"]
+      ["Der {hund|Hund} rennt durch den Garten.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Am Morgen trinke ich ein {glas|Glas} Saft.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Die Kinder {spilen|spielen} im Hof.", "Achte auf ein langes i."],
+      ["Wir {komen|kommen} heute später.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Lisa hilft {ihren|ihrem} Bruder.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Er packt {seine|seinen} Rucksack.", "Frage „Wen oder was?“: Das ist der Akkusativ."],
+      ["Du liest gern Bücher und {Er|er} auch.", "Ist das wirklich ein Nomen?"],
+      ["Die {Sone|Sonne} scheint sehr warm.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Meine Schwester fährt mit {den|dem} Bus.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Ich glaube, {das|dass} es bald regnet.", "Kannst du „dieses“ oder „welches“ einsetzen?"],
+      ["Der Vogel fliegt {Hoch|hoch} am Himmel.", "Ist das wirklich ein Nomen?"],
+      ["Viele Blumen {blüht|blühen} im Frühling.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Im {sommer|Sommer} gehen wir oft schwimmen.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Meine {oma|Oma} backt den besten Kuchen.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Auf dem Tisch liegt ein {apfel|Apfel}.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Das {fenster|Fenster} steht weit offen.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["In der Nacht leuchtet der {mond|Mond}.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Unser {lehrer|Lehrer} erzählt einen Witz.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Ich habe große {angst|Angst} vor Spinnen.", "Achte auf Nomen: Sie werden großgeschrieben."],
+      ["Die {Bine|Biene} summt um die Blüte.", "Achte auf ein langes i."],
+      ["Wir essen {siben|sieben} Erdbeeren.", "Achte auf ein langes i."],
+      ["Auf der {Wise|Wiese} stehen drei Kühe.", "Achte auf ein langes i."],
+      ["Er schreibt einen langen {Brif|Brief}.", "Achte auf ein langes i."],
+      ["Das {Tir|Tier} schläft in seiner Höhle.", "Achte auf ein langes i."],
+      ["Nach der Schule bin ich sehr müde, aber {zufriden|zufrieden}.", "Achte auf ein langes i."],
+      ["Die Katze sitzt auf der {Trepe|Treppe}.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Im {Himel|Himmel} ziehen dunkle Wolken.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Zum {Frühstük|Frühstück} gibt es Müsli.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Der Ball rollt {schnel|schnell} den Berg hinab.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Wir {renen|rennen} um die Wette.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Bitte {stele|stelle} die Vase auf den Tisch.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Die Suppe ist noch zu heiß zum {Esen|Essen}.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Mein Bruder liegt schon im {Bet|Bett}.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Wir {faren|fahren} morgen ans Meer.", "Achte auf das stumme h."],
+      ["Die {Ur|Uhr} zeigt genau zwölf.", "Achte auf das stumme h."],
+      ["Er {nimt|nimmt} den letzten Keks.", "Sprich das Wort: Der Vokal klingt kurz."],
+      ["Sie {zält|zählt} ihre Münzen.", "Achte auf das stumme h."],
+      ["Der {Stul|Stuhl} hat nur drei Beine.", "Achte auf das stumme h."],
+      ["Die {Beume|Bäume} verlieren ihre Blätter.", "Verlängere oder suche ein verwandtes Wort."],
+      ["Im Stall stehen zwei {Gense|Gänse}.", "Verlängere oder suche ein verwandtes Wort."],
+      ["Er wäscht sich die {Hende|Hände}.", "Verlängere oder suche ein verwandtes Wort."],
+      ["Die {Meuse|Mäuse} verstecken sich im Heu.", "Verlängere oder suche ein verwandtes Wort."],
+      ["Der Hund {belen|bellen} laut.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Die Kinder {lacht|lachen} über den Clown.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Mein Vater {kochen|kocht} eine Suppe.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Du {geht|gehst} heute früh ins Bett.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Ihr {malen|malt} ein schönes Bild.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Tom und Ali {spielt|spielen} Fußball.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Der Frosch {springen|springt} in den Teich.", "Schau auf das Subjekt: eine Person oder viele?"],
+      ["Ich gebe {die|der} Katze frisches Wasser.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Der Opa liest {den|dem} Kind etwas vor.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Wir danken {die|der} Trainerin.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Er spielt mit {seine|seiner} Schwester.", "Frage „Wem?“: Das ist der Dativ."],
+      ["Ich sehe {der|den} Regenbogen.", "Frage „Wen oder was?“: Das ist der Akkusativ."],
+      ["Sie füttert {ihrem|ihren} Hamster.", "Frage „Wen oder was?“: Das ist der Akkusativ."],
+      ["Wir besuchen {unserem|unseren} Onkel.", "Frage „Wen oder was?“: Das ist der Akkusativ."],
+      ["Ich hoffe, {das|dass} du kommst.", "Kannst du „dieses“ oder „welches“ einsetzen?"],
+      ["Mama sagt, {das|dass} wir leise sein sollen.", "Kannst du „dieses“ oder „welches“ einsetzen?"],
+      ["Es ist schön, {das|dass} du da bist.", "Kannst du „dieses“ oder „welches“ einsetzen?"],
+      ["Die Suppe schmeckt {Lecker|lecker}.", "Ist das wirklich ein Nomen?"],
+      ["Am Abend sind wir {Müde|müde}.", "Ist das wirklich ein Nomen?"],
+      ["Die Kinder {Lachen|lachen} laut.", "Ist das wirklich ein Nomen?"],
+      ["Ich {Laufe|laufe} jeden Tag zur Schule.", "Ist das wirklich ein Nomen?"],
+      ["Das neue Fahrrad ist {Rot|rot}.", "Ist das wirklich ein Nomen?"],
+      ["Heute {Besuchen|besuchen} wir das Museum.", "Ist das wirklich ein Nomen?"]
     ];
-    const runde = mische(SAETZE).slice(0, 6);
+    const ids = Auswahl.runde("monster", SAETZE.length, 6);
+    // ergibt je Satz: [Satz mit Fehler, Nummer des falschen Wortes, richtiges Wort, Tipp]
+    const runde = ids.map(i => {
+      const [roh, tipp] = SAETZE[i], woerter = roh.split(" ");
+      const falsch = woerter.findIndex(w => w.startsWith("{"));
+      const richtig = woerter[falsch].split("|")[1].split("}")[0];
+      return [roh.replace(/\{([^|]*)\|[^}]*\}/, "$1"), falsch, richtig, tipp];
+    });
     const rand = /[.,!?]+$/;
 
     const spiel = starte({ nr: 0, wort: null, eingabe: "", fertig: false, satt: 0, text: "", art: "", fehler: 0 }, s => {
@@ -42,6 +104,7 @@
       const pruefen = () => {
         if (s.eingabe.trim().replace(rand, "") === richtig) {   // Groß-/Kleinschreibung zählt
           s.fertig = true; s.satt++;
+          Auswahl.erledigt("monster", ids[s.nr]);
           melde("Mampf! „" + richtig + "“ ist richtig.", "richtig");
         } else {
           s.fehler++;

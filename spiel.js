@@ -2,12 +2,7 @@
 // Regel: Alles Sichtbare entsteht aus spiel.stand. Dadurch kann die Lehreransicht
 // denselben Bildschirm zeichnen (spielstand / zeigeStand).
 (() => {
-  let start = Number(new URLSearchParams(location.search).get("s"));
-  if (!start) {
-    start = 1 + Math.floor(Math.random() * 2147483646);
-    history.replaceState(null, "", "?s=" + start);
-  }
-  let z = start % 2147483647;
+  let z = Auswahl.start % 2147483647;
   const zufall = () => (z = z * 48271 % 2147483647) / 2147483647;
 
   const mische = liste => {                       // Fisher-Yates

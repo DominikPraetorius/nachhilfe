@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Satzbau-Puzzle</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Satzbau-Puzzle</h2>
   <p>Tippe die Karten in der richtigen Reihenfolge an. Tippst du eine Karte im Satz an, geht sie zurück.</p>
   <div id="spiel"></div>
-  <script src="../spiel.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../spiel.js?v=2"></script>
   <script>
     const { starte, mische, el, meldung } = Spiel;
     // Jeder Satz: Satzglieder, das Verb steht an ZWEITER Stelle. Namen und Nomen groß schreiben.
@@ -22,9 +24,50 @@
       ["wir", "besuchen", "in den Ferien", "den Zoo"],
       ["Tom", "malt", "in der Schule", "ein Bild"],
       ["die Katze", "trinkt", "am Morgen", "die Milch"],
-      ["der Vater", "repariert", "heute", "das Fahrrad"]
+      ["der Vater", "repariert", "heute", "das Fahrrad"],
+      ["der Bäcker", "formt", "am frühen Morgen", "die Brötchen"],
+      ["die Lehrerin", "schreibt", "an die Tafel", "das Datum"],
+      ["ich", "packe", "am Abend", "meinen Ranzen"],
+      ["der Gärtner", "pflanzt", "im Frühling", "einen Baum"],
+      ["Lea", "füttert", "nach der Schule", "ihren Hamster"],
+      ["die Kinder", "bauen", "am Strand", "eine Sandburg"],
+      ["der Koch", "schneidet", "in der Küche", "die Zwiebeln"],
+      ["Opa", "erzählt", "vor dem Schlafen", "eine Geschichte"],
+      ["du", "findest", "auf der Wiese", "eine Feder"],
+      ["die Feuerwehr", "löscht", "in der Nacht", "den Brand"],
+      ["Ali", "trägt", "im Winter", "eine Mütze"],
+      ["der Zauberer", "verliert", "im Wald", "seinen Hut"],
+      ["meine Schwester", "übt", "jeden Tag", "ein Lied"],
+      ["wir", "schmücken", "im Dezember", "den Baum"],
+      ["der Fuchs", "jagt", "in der Dämmerung", "eine Maus"],
+      ["die Ärztin", "untersucht", "heute", "den Patienten"],
+      ["Ben", "wirft", "auf dem Hof", "den Ball"],
+      ["das Eichhörnchen", "sammelt", "im Herbst", "viele Nüsse"],
+      ["der Pirat", "vergräbt", "auf der Insel", "einen Schatz"],
+      ["Emma", "gießt", "am Nachmittag", "die Blumen"],
+      ["die Familie", "isst", "am Samstag", "eine Pizza"],
+      ["der Maler", "streicht", "in dieser Woche", "unsere Wohnung"],
+      ["ich", "trinke", "zum Frühstück", "einen Kakao"],
+      ["die Ritterin", "poliert", "vor dem Turnier", "ihren Helm"],
+      ["Paul", "baut", "in seinem Zimmer", "einen Turm"],
+      ["die Bienen", "sammeln", "im Sommer", "den Nektar"],
+      ["der Briefträger", "bringt", "am Vormittag", "ein Paket"],
+      ["Mama", "kauft", "auf dem Markt", "frische Äpfel"],
+      ["die Klasse", "beobachtet", "im Teich", "die Frösche"],
+      ["der Drache", "bewacht", "in seiner Höhle", "das Gold"],
+      ["Nora", "schreibt", "in den Ferien", "eine Postkarte"],
+      ["wir", "hören", "im Auto", "ein Hörspiel"],
+      ["der Roboter", "putzt", "jeden Morgen", "die Fenster"],
+      ["die Königin", "öffnet", "um Mitternacht", "die Truhe"],
+      ["Jonas", "vergisst", "oft", "seine Trinkflasche"],
+      ["der Trainer", "erklärt", "vor dem Spiel", "die Regeln"],
+      ["die Maus", "knabbert", "im Keller", "den Käse"],
+      ["Papa", "wäscht", "am Sonntag", "das Auto"],
+      ["die Astronautin", "fotografiert", "vom Raumschiff aus", "die Erde"],
+      ["der Bauer", "füttert", "im Stall", "die Kühe"]
     ];
-    const runde = mische(SAETZE).slice(0, 5);
+    const ids = Auswahl.runde("satzbau", SAETZE.length, 5);
+    const runde = ids.map(i => SAETZE[i]);
     // Mischreihenfolgen vorab festlegen, damit beide Ansichten gleich sind
     const worte = runde.map(g => mische(g.join(" ").split(" ")));
     const glieder = runde.map(g => mische(g));
@@ -55,6 +98,7 @@
           melde("Das ist derselbe Satz wie vorher. Stelle ihn um.", "");
         } else {
           s.stufe = 3;
+          Auswahl.erledigt("satzbau", ids[s.nr]);
           melde("Super umgestellt! Das Verb bleibt an zweiter Stelle.", "richtig");
         }
         spiel.zeichne();

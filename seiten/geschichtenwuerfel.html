@@ -4,22 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Geschichtenwürfel</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 </head>
 <body>
+  <script src="../kopf.js?v=2"></script>
   <h2>Geschichtenwürfel</h2>
   <p>Würfle und schreibe einen Satz oder eine kleine Geschichte, in der alle drei Dinge vorkommen.</p>
   <div id="spiel"></div>
-  <script src="../spiel.js"></script>
+  <script src="../auswahl.js?v=2"></script>
+  <script src="../spiel.js?v=2"></script>
   <script>
     const { starte, el, meldung } = Spiel;
     // [Bild, Text zum Anzeigen, Wort, das im Satz vorkommen soll]
     const WUERFEL = {
-      "Wer?": [["🐶", "ein Hund", "Hund"], ["👸", "eine Königin", "Königin"], ["🧙", "ein Zauberer", "Zauberer"], ["🐱", "eine Katze", "Katze"], ["🤖", "ein Roboter", "Roboter"], ["🧒", "ein Kind", "Kind"]],
-      "Wo?": [["🌳", "im Wald", "Wald"], ["🏫", "in der Schule", "Schule"], ["🏰", "im Schloss", "Schloss"], ["🏖️", "am Strand", "Strand"], ["🚀", "im Weltall", "Weltall"], ["🏠", "im Keller", "Keller"]],
-      "Was?": [["🔑", "ein Schlüssel", "Schlüssel"], ["🎈", "ein Ballon", "Ballon"], ["🗺️", "eine Karte", "Karte"], ["🍰", "ein Kuchen", "Kuchen"], ["📕", "ein Buch", "Buch"], ["👑", "eine Krone", "Krone"]]
+      "Wer?": [["🐶", "ein Hund", "Hund"], ["👸", "eine Königin", "Königin"], ["🧙", "ein Zauberer", "Zauberer"], ["🐱", "eine Katze", "Katze"], ["🤖", "ein Roboter", "Roboter"], ["🧒", "ein Kind", "Kind"], ["🐉", "ein Drache", "Drache"], ["🦊", "ein Fuchs", "Fuchs"], ["🧚", "eine Fee", "Fee"], ["👨‍🚀", "ein Astronaut", "Astronaut"], ["🏴‍☠️", "ein Pirat", "Pirat"], ["👻", "ein Gespenst", "Gespenst"], ["🐘", "ein Elefant", "Elefant"], ["🦉", "eine Eule", "Eule"], ["🐸", "ein Frosch", "Frosch"], ["👩‍🍳", "eine Köchin", "Köchin"], ["🦁", "ein Löwe", "Löwe"], ["🐧", "ein Pinguin", "Pinguin"], ["🕵️", "eine Detektivin", "Detektivin"], ["🐭", "eine Maus", "Maus"], ["🦄", "ein Einhorn", "Einhorn"], ["👨‍🌾", "ein Bauer", "Bauer"], ["🐢", "eine Schildkröte", "Schildkröte"], ["🤡", "ein Clown", "Clown"]],
+      "Wo?": [["🌳", "im Wald", "Wald"], ["🏫", "in der Schule", "Schule"], ["🏰", "im Schloss", "Schloss"], ["🏖️", "am Strand", "Strand"], ["🚀", "im Weltall", "Weltall"], ["🏠", "im Keller", "Keller"], ["🏔️", "auf dem Berg", "Berg"], ["🌊", "im Meer", "Meer"], ["🏝️", "auf einer Insel", "Insel"], ["🎪", "im Zirkus", "Zirkus"], ["🚂", "im Zug", "Zug"], ["🏜️", "in der Wüste", "Wüste"], ["❄️", "im Schnee", "Schnee"], ["🛒", "im Supermarkt", "Supermarkt"], ["🌷", "im Garten", "Garten"], ["🦖", "im Museum", "Museum"], ["🕳️", "in einer Höhle", "Höhle"], ["🚜", "auf dem Bauernhof", "Bauernhof"], ["🎡", "auf dem Jahrmarkt", "Jahrmarkt"], ["🛏️", "im Schlafzimmer", "Schlafzimmer"], ["⛵", "auf einem Schiff", "Schiff"], ["🏊", "im Schwimmbad", "Schwimmbad"], ["📚", "in der Bücherei", "Bücherei"], ["🌙", "auf dem Mond", "Mond"]],
+      "Was?": [["🔑", "ein Schlüssel", "Schlüssel"], ["🎈", "ein Ballon", "Ballon"], ["🗺️", "eine Karte", "Karte"], ["🍰", "ein Kuchen", "Kuchen"], ["📕", "ein Buch", "Buch"], ["👑", "eine Krone", "Krone"], ["🔦", "eine Taschenlampe", "Taschenlampe"], ["💎", "ein Edelstein", "Edelstein"], ["🪄", "ein Zauberstab", "Zauberstab"], ["🎁", "ein Geschenk", "Geschenk"], ["☂️", "ein Regenschirm", "Regenschirm"], ["🚲", "ein Fahrrad", "Fahrrad"], ["🧦", "eine Socke", "Socke"], ["📬", "ein Brief", "Brief"], ["🔔", "eine Glocke", "Glocke"], ["🥚", "ein Ei", "Ei"], ["🪞", "ein Spiegel", "Spiegel"], ["⏰", "ein Wecker", "Wecker"], ["🎸", "eine Gitarre", "Gitarre"], ["🧲", "ein Magnet", "Magnet"], ["🪜", "eine Leiter", "Leiter"], ["🍎", "ein Apfel", "Apfel"], ["🔭", "ein Fernrohr", "Fernrohr"], ["🪁", "ein Drachen", "Drachen"]]
     };
-    const wuerfle = () => Object.values(WUERFEL).map(seiten => Math.floor(Math.random() * seiten.length));
+    // Jeder Würfel zeigt in einer Sitzung erst alle Seiten einmal
+    const wuerfle = () => Object.values(WUERFEL).map((seiten, i) => Auswahl.ziehe("wuerfel" + i, seiten.length, 1)[0]);
 
     const spiel = starte({ wurf: null, text: "", geprueft: false }, s => {
       const teile = s.wurf ? Object.values(WUERFEL).map((seiten, i) => seiten[s.wurf[i]]) : [];

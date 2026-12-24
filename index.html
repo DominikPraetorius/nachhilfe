@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Übungen</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+  <header>Dominik Praetorius | MJ Lernförderung</header>
   <div class="hinweis">Deine Lehrkraft sieht live, was du hier eingibst. <span id="status">Verbinde …</span></div>
   <p id="warten">Warte auf deine Lehrkraft …</p>
   <iframe id="rahmen" title="Übung" hidden></iframe>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="seiten.js"></script>
-  <script src="live.js"></script>
+  <script src="seiten.js?v=2"></script>
+  <script src="live.js?v=2"></script>
   <script>
     const raum = new URLSearchParams(location.search).get("raum");
     const rahmen = document.getElementById("rahmen");
