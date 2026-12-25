@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bilder-Sudoku</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    .sudoku { display: grid; gap: 3px; max-width: 380px; margin: 0 auto; padding: 3px; background: #475569; border-radius: 10px; color-scheme: only light; }
+    .sudoku button { aspect-ratio: 1; min-width: 0; padding: 0; line-height: 1; border: 0; border-radius: 4px; background: #ffffff; color: #111827; font-size: min(36px, 9vw); opacity: 1; }
+    .sudoku button:disabled { background: #cbd5e1; cursor: default; }
+    .sudoku button.rand-r { margin-right: 4px; }
+    .sudoku button.rand-u { margin-bottom: 4px; }
+    .sudoku button.gewaehlt { background: #fef08a; box-shadow: inset 0 0 0 3px #1d4ed8; }
+    .sudoku button.fehler { background: #fecaca; box-shadow: inset 0 0 0 3px #dc2626; }
+    .wahl button { font-size: 30px; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Bilder-Sudoku</h2>
+  <p>Jedes Bild kommt in jeder Zeile, jeder Spalte und jedem umrandeten Block genau einmal vor. Tippe auf ein weißes Feld und wähle dann ein Bild.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+    const BILDER = ["🍎", "🐶", "⭐", "🚗", "🌳", "⚽", "🌙", "🐟", "🎈", "🔑", "🦋", "🍌"];
+    // n: Seitenlänge, b/h: Breite und Höhe eines Blocks, leer: Anzahl Lücken
+    const STUFEN = { "Leicht": { n: 4, b: 2, h: 2, leer: 5 }, "Mittel": { n: 4, b: 2, h: 2, leer: 9 }, "Schwer": { n: 6, b: 3, h: 2, leer: 18 } };
+
+    const erlaubt = (g, { n, b, h }, i, z) => {
+      const r = Math.floor(i / n), c = i % n;
+      return g.every((w, j) => {
+        if (j === i || w !== z) return true;
+        const r2 = Math.floor(j / n), c2 = j % n;
+        return r2 !== r && c2 !== c && !(Math.floor(r2 / h) === Math.floor(r / h) && Math.floor(c2 / b) === Math.floor(c / b));
+      });
+    };
+    // Zählt Lösungen (höchstens 2); beim Füllen eines leeren Feldes mit zufälliger Reihenfolge
+    function loese(g, st, zufall) {
+      const i = g.indexOf(-1);
+      if (i < 0) return 1;
+      let gefunden = 0;
+      const ziffern = [...Array(st.n).keys()];
+      for (const z of zufall ? mische(ziffern) : ziffern) {
+        if (!erlaubt(g, st, i, z)) continue;
+        g[i] = z;
+        gefunden += loese(g, st, zufall);
+        if (zufall && gefunden) return 1;              // gefüllt stehen lassen
+        g[i] = -1;
+        if (gefunden > 1) break;
+      }
+      return gefunden;
+    }
+    function erzeuge(stufe) {
+      const st = STUFEN[stufe];
+      const loesung = Array(st.n * st.n).fill(-1);
+      loese(loesung, st, true);
+      const vorgabe = [...loesung];
+      let leer = 0;
+      for (const i of mische([...vorgabe.keys()])) {   // Lücken nur, solange die Lösung eindeutig bleibt
+        if (leer === st.leer) break;
+        const alt = vorgabe[i];
+        vorgabe[i] = -1;
+        if (loese([...vorgabe], st) === 1) leer++; else vorgabe[i] = alt;
+      }
+      return { stufe, loesung, vorgabe, werte: [...vorgabe], bilder: mische(BILDER).slice(0, st.n), wahl: null, geprueft: false };
+    }
+
+    const spiel = starte({ stufe: "" }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => neu(Object.keys(STUFEN)[i]))];
+      const { n, b, h } = STUFEN[s.stufe];
+      const geloest = s.werte.every((w, i) => w === s.loesung[i]);
+      const fehler = s.werte.some((w, i) => w >= 0 && w !== s.loesung[i]);
+      const setze = w => {
+        if (s.wahl === null) return;
+        s.werte[s.wahl] = w;
+        s.geprueft = false;
+        spiel.zeichne();
+      };
+      return [el("p", { class: "uhr" }, s.stufe),
+        el("div", { class: "sudoku", style: "grid-template-columns: repeat(" + n + ", minmax(0, 1fr))" }, ...s.werte.map((w, i) => {
+          const c = i % n, r = Math.floor(i / n);
+          const klassen = [(c + 1) % b === 0 && c + 1 < n && "rand-r", (r + 1) % h === 0 && r + 1 < n && "rand-u",
+            s.wahl === i && "gewaehlt", s.geprueft && w >= 0 && w !== s.loesung[i] && "fehler"].filter(Boolean).join(" ");
+          return el("button", { "data-a": i, "aria-label": "Zeile " + (r + 1) + ", Spalte " + (c + 1), "aria-description": w < 0 ? "leer" : s.bilder[w],
+            class: klassen, disabled: s.vorgabe[i] >= 0, onclick: () => { s.wahl = i; spiel.zeichne(); } }, w < 0 ? "" : s.bilder[w]);
+        })),
+        el("div", { class: "feld wahl", style: "grid-template-columns: repeat(" + (n === 4 ? 5 : 4) + ", 1fr)" },
+          ...s.bilder.map((bild, z) => el("button", { onclick: () => setze(z) }, bild)),
+          el("button", { "aria-label": "Feld leeren", onclick: () => setze(-1) }, "⌫")),
+        geloest ? meldung("🎉 Richtig gelöst!", "richtig") :
+          s.geprueft && meldung(fehler ? "Rot markiert: Diese Bilder passen noch nicht." : "Bisher alles richtig. Mach weiter!", fehler ? "falsch" : "richtig"),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          el("button", { onclick: () => { s.geprueft = true; spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: () => neu(s.stufe) }, "Neues Rätsel"))];
+    });
+    function neu(stufe) { Object.assign(spiel.stand, erzeuge(stufe)); spiel.zeichne(); }
+  </script>
+</body>
+</html>

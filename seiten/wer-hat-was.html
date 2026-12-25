@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wer hat was?</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { text-align: center; padding: 3px; }
+    th:first-child { text-align: left; }
+    th span { display: block; font-size: 30px; }
+    th small { font-size: 12px; }
+    td button { display: block; width: 100%; height: 52px; font-size: 26px; line-height: 1; padding: 0; }
+    td button.fehler { border-color: #dc2626; box-shadow: 0 0 0 3px #dc2626; }
+    ol li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Wer hat was?</h2>
+  <p>Jedes Kind hat genau ein Tier, und jedes Tier gehört nur einem Kind. Lies die Hinweise. Tippe in die Tabelle: einmal für ✗ (passt nicht), zweimal für ✓ (passt).</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+    const NAMEN = ["Mia", "Ben", "Lea", "Tom", "Emma", "Paul", "Nele", "Finn", "Lina", "Jonas"];
+    // [Bild, Name, „hat …“, „hat …“ verneint]
+    const TIERE = [["🐶", "Hund", "den Hund", "keinen Hund"], ["🐱", "Katze", "die Katze", "keine Katze"], ["🐹", "Hamster", "den Hamster", "keinen Hamster"],
+      ["🐟", "Fisch", "den Fisch", "keinen Fisch"], ["🐰", "Hase", "den Hasen", "keinen Hasen"], ["🐢", "Schildkröte", "die Schildkröte", "keine Schildkröte"],
+      ["🐦", "Vogel", "den Vogel", "keinen Vogel"], ["🐴", "Pony", "das Pony", "kein Pony"]];
+    const STUFEN = { "Leicht": { n: 3, arten: ["ja", "nein"] }, "Mittel": { n: 3, arten: ["nein", "oder"] }, "Schwer": { n: 4, arten: ["nein", "oder", "weder"] } };
+
+    const permutationen = liste => liste.length < 2 ? [liste] :
+      liste.flatMap((x, i) => permutationen([...liste.slice(0, i), ...liste.slice(i + 1)]).map(rest => [x, ...rest]));
+    // Ein Hinweis ist [Art, Kind, Tier, zweites Tier]; loesung[kind] = Tier
+    const passt = ([art, k, a, b], l) => art === "ja" ? l[k] === a : art === "nein" ? l[k] !== a :
+      art === "oder" ? l[k] === a || l[k] === b : l[k] !== a && l[k] !== b;
+
+    function erzeuge(stufe) {
+      const { n, arten } = STUFEN[stufe];
+      const kinder = mische(NAMEN).slice(0, n), tiere = mische(TIERE.map((t, i) => i)).slice(0, n);
+      const alle = permutationen([...Array(n).keys()]);
+      const loesung = mische([...Array(n).keys()]);
+      const moeglich = [];
+      for (let k = 0; k < n; k++) for (let a = 0; a < n; a++) {
+        if (arten.includes("ja")) moeglich.push(["ja", k, a]);
+        if (arten.includes("nein")) moeglich.push(["nein", k, a]);
+        for (let b = a + 1; b < n; b++) for (const art of ["oder", "weder"]) if (arten.includes(art)) moeglich.push([art, k, a, b]);
+      }
+      const anzahl = hinweise => alle.filter(l => hinweise.every(h => passt(h, l))).length;
+      let hinweise = [];
+      for (const h of mische(moeglich.filter(h => passt(h, loesung)))) {
+        if (h[0] === "ja" && hinweise.some(x => x[0] === "ja")) continue;    // höchstens ein direkter Hinweis
+        if (anzahl([...hinweise, h]) < anzahl(hinweise)) hinweise.push(h);
+        if (anzahl(hinweise) === 1) break;
+      }
+      for (const h of [...hinweise]) {                                       // Überflüssiges entfernen
+        const ohne = hinweise.filter(x => x !== h);
+        if (anzahl(ohne) === 1) hinweise = ohne;
+      }
+      return { stufe, kinder, tiere, loesung, hinweise: mische(hinweise), felder: Array(n * n).fill(""), geprueft: false };
+    }
+    const satz = (s, [art, k, a, b]) => {
+      const t = i => TIERE[s.tiere[i]], kind = s.kinder[k];
+      return art === "ja" ? kind + " hat " + t(a)[2] + "." : art === "nein" ? kind + " hat " + t(a)[3] + "." :
+        art === "oder" ? kind + " hat " + t(a)[2] + " oder " + t(b)[2] + "." : kind + " hat weder " + t(a)[2] + " noch " + t(b)[2] + ".";
+    };
+
+    const spiel = starte({ stufe: "" }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => neu(Object.keys(STUFEN)[i]))];
+      const n = s.kinder.length;
+      const richtig = (k, t) => s.loesung[k] === t;
+      const falsch = (wert, k, t) => (wert === "✓" && !richtig(k, t)) || (wert === "✗" && richtig(k, t));
+      const geloest = s.loesung.every((t, k) => s.tiere.every((_, i) => (s.felder[k * n + i] === "✓") === (i === t)));
+      const fehler = s.felder.filter((w, i) => falsch(w, Math.floor(i / n), i % n)).length;
+      return [el("p", { class: "uhr" }, s.stufe),
+        el("ol", {}, ...s.hinweise.map(h => el("li", {}, satz(s, h)))),
+        el("table", {},
+          el("tr", {}, el("th", {}), ...s.tiere.map(i => el("th", {}, el("span", {}, TIERE[i][0]), el("small", {}, TIERE[i][1])))),
+          ...s.kinder.map((kind, k) => el("tr", {}, el("th", {}, kind), ...s.tiere.map((tier, t) => {
+            const i = k * n + t, wert = s.felder[i];
+            return el("td", {}, el("button", { "data-a": i, "aria-label": kind + ", " + TIERE[tier][1],
+              class: s.geprueft && falsch(wert, k, t) ? "fehler" : "",
+              onclick: () => { s.felder[i] = wert === "" ? "✗" : wert === "✗" ? "✓" : ""; s.geprueft = false; spiel.zeichne(); } }, wert));
+          })))),
+        s.geprueft && meldung(geloest ? "🎉 Richtig gelöst!" : fehler ? "Rot markiert: Hier passt etwas noch nicht." : "Bisher kein Fehler. Setze für jedes Kind ein ✓.",
+          geloest ? "richtig" : fehler ? "falsch" : ""),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          el("button", { onclick: () => { s.geprueft = true; spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: () => neu(s.stufe) }, "Neues Rätsel"))];
+    });
+    function neu(stufe) { Object.assign(spiel.stand, erzeuge(stufe)); spiel.zeichne(); }
+  </script>
+</body>
+</html>

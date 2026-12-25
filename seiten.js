@@ -12,6 +12,8 @@ window.SEITEN = [
   { kategorie: "Aufwärmen: Gehirn Jogging", titel: "Regelwechsel", datei: "seiten/regelwechsel.html" },
   { kategorie: "Aufwärmen: Gehirn Jogging", titel: "Muster fortsetzen", datei: "seiten/muster.html" },
   { kategorie: "Aufwärmen: Gehirn Jogging", titel: "Wegbeschreibung", datei: "seiten/wegbeschreibung.html" },
+  { kategorie: "Aufwärmen: Gehirn Jogging", titel: "Wer hat was?", datei: "seiten/wer-hat-was.html" },
+  { kategorie: "Aufwärmen: Gehirn Jogging", titel: "Bilder-Sudoku", datei: "seiten/bilder-sudoku.html" },
   { kategorie: "Aufwärmen: Bewegung", titel: "Bewegungswürfel", datei: "seiten/bewegungswuerfel.html" },
   { kategorie: "Aufwärmen: Bewegung", titel: "Suchauftrag", datei: "seiten/suchauftrag.html" },
   { kategorie: "Aufwärmen: Bewegung", titel: "Mach die Pose nach", datei: "seiten/pose.html" },
