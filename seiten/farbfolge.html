@@ -21,7 +21,8 @@
   <script src="../jogging.js?v=4"></script>
   <script>
     const { el, meldung, starte } = Spiel, { zz, melden } = Jogging;
-    const FELDER = [["#c62828", "▲", "Rot"], ["#1565c0", "●", "Blau"], ["#2e7d32", "■", "Grün"], ["#f9a825", "★", "Gelb"]];
+    // [Farbe, Zeichen, Name, Farbe beim Leuchten]; Verläufe statt Farbfilter, damit Gelb nicht braun wirkt
+    const FELDER = [["#d50000", "▲", "Rot", "#ff9e99"], ["#0d5bd7", "●", "Blau", "#a6c8ff"], ["#0a8f2f", "■", "Grün", "#9cffb4"], ["#ffd600", "★", "Gelb", "#fffbd1"]];
     const STUFEN = [["Leicht", 2, 900], ["Mittel", 3, 700], ["Schwer", 4, 500]];   // Name, Startlänge, Tempo in ms
     let tempo = 700, fehler = 0;
     // Jedes Feld hat einen festen Ton (C-Dur-Dreiklang), damit die Folge als Melodie im Ohr bleibt
@@ -49,10 +50,11 @@
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", start)];
       return [
         el("p", { class: "uhr" }, "Länge: " + s.folge.length + " · Geschafft: " + s.beste + " · " + s.stufe),
-        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr); color-scheme: only light" }, ...FELDER.map(([farbe, zeichen, name], i) =>
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr); color-scheme: only light" }, ...FELDER.map(([farbe, zeichen, name, hell], i) =>
           el("button", { "data-a": String(i), "aria-label": name, disabled: s.zeigt || s.vorbei, class: s.getippt === i ? "getippt" : "", onclick: () => tippe(i),
-            style: "min-height: 110px; font-size: 44px; color: #fff; background: " + farbe + "; " +
-              (s.leuchtet === i || s.getippt === i ? "filter: brightness(1.7); box-shadow: 0 0 22px 8px " + farbe + "; border-color: #fff" : "filter: brightness(.75)") }, zeichen))),
+            style: "min-height: 110px; font-size: 44px; " + (s.leuchtet === i || s.getippt === i
+              ? "color: #111827; background: linear-gradient(" + hell + "," + hell + "); box-shadow: 0 0 22px 8px " + farbe + "; border-color: #fff"
+              : "color: " + (name === "Gelb" ? "#111827" : "#fff") + "; background: linear-gradient(" + farbe + "," + farbe + ")") }, zeichen))),
         meldung(s.text || (s.zeigt ? "Schau genau hin …" : "Jetzt du!"), s.art),
         s.vorbei && el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 " + s.beste), el("div", {}, "Felder am Stück geschafft."))];
     });

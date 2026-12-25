@@ -16,7 +16,18 @@
   <script src="../jogging.js?v=4"></script>
   <script>
     const { el } = Spiel, { zz, eins } = Jogging;
-    const FARBEN = { Rot: "#ff6b6b", Blau: "#63adff", "Grün": "#4ade80", Gelb: "#fde047", Lila: "#c99bff" };
+    const FARBEN = { Rot: "#ff3b30", Blau: "#3d9bff", "Grün": "#22d84f", Gelb: "#ffee00", Lila: "#c77dff" };
+    // Das Wort wird als Bild gezeichnet: Dunkelmodi mancher Handybrowser färben Schrift um (Gelb wird braun)
+    function wortbild(wort, farbe) {
+      const c = el("canvas", { role: "img", "aria-label": wort, style: "width: 100%; display: block" });
+      c.width = 800; c.height = 200;
+      const g = c.getContext("2d");
+      g.fillStyle = "#111827"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = farbe; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "900 130px system-ui, sans-serif";
+      g.fillText(wort.toUpperCase(), c.width / 2, c.height / 2, c.width - 40);
+      return c;
+    }
     Jogging.uebung({
       neu(stufe, vorher) {
         const namen = Object.keys(FARBEN).slice(0, [3, 4, 5][stufe]);
@@ -27,7 +38,7 @@
         return { wort, loesung: farbe, namen };
       },
       zeige: (a, knopf) => [
-        el("div", { class: "buehne", style: "font-size: 56px; font-weight: 900; color: " + FARBEN[a.loesung] }, a.wort.toUpperCase()),
+        el("div", { class: "buehne" }, wortbild(a.wort, FARBEN[a.loesung])),
         el("div", { class: "feld", style: "grid-template-columns: repeat(" + (a.namen.length === 4 ? 2 : 3) + ", 1fr)" }, ...a.namen.map(n => knopf(n, n)))],
       hinweis: a => "Die Schrift war " + a.loesung + "."
     });
