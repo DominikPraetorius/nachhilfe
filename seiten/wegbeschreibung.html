@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wegbeschreibung</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Wegbeschreibung</h2>
+  <p>Die Maus läuft den Weg. Tippe auf das Feld, auf dem sie am Ende ankommt.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { zz, eins } = Jogging;
+    const RICHTUNGEN = [["nach rechts", 1, 0], ["nach links", -1, 0], ["nach oben", 0, -1], ["nach unten", 0, 1]];
+    Jogging.uebung({
+      anzahl: 6,
+      neu(stufe) {
+        const n = [4, 5, 6][stufe], start = zz(0, n * n - 1);
+        let x, y, weg, quer;
+        do {
+          x = start % n; y = Math.floor(start / n); weg = []; quer = null;
+          while (weg.length < [2, 3, 5][stufe]) {
+            // abwechselnd waagerecht und senkrecht, ohne das Gitter zu verlassen
+            const [wort, dx, dy] = eins(RICHTUNGEN.filter(r => quer === null || (r[1] !== 0) !== quer));
+            const frei = dx > 0 ? n - 1 - x : dx < 0 ? x : dy > 0 ? n - 1 - y : y;
+            if (!frei) continue;
+            const schritte = zz(1, Math.min(frei, [2, 3, 3][stufe]));
+            x += dx * schritte; y += dy * schritte; quer = dx !== 0;
+            weg.push(schritte + (schritte === 1 ? " Feld " : " Felder ") + wort);
+          }
+        } while (y * n + x === start);
+        return { n, start, weg, loesung: y * n + x };
+      },
+      zeige: (a, knopf, z, fest) => [
+        el("ol", {}, ...a.weg.map(w => el("li", {}, w))),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(" + a.n + ", 1fr); gap: 4px" },
+          ...Array.from({ length: a.n * a.n }, (_, i) => knopf(i, i === a.start ? "🐭" : fest && i === a.loesung ? "🧀" : "",
+            { "aria-label": "Reihe " + (Math.floor(i / a.n) + 1) + ", Spalte " + (i % a.n + 1) })))],
+      hinweis: () => "Der Käse zeigt das richtige Feld."
+    });
+  </script>
+</body>
+</html>

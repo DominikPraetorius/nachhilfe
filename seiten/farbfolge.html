@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farbfolge</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Farbfolge</h2>
+  <p>Schau zu, welche Felder aufleuchten, und tippe sie in derselben Reihenfolge nach. Die Folge wird immer länger.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el, meldung, starte } = Spiel, { zz, melden } = Jogging;
+    const FELDER = [["#c62828", "▲", "Rot"], ["#1565c0", "●", "Blau"], ["#2e7d32", "■", "Grün"], ["#f9a825", "★", "Gelb"]];
+    const STUFEN = [["Leicht", 2, 900], ["Mittel", 3, 700], ["Schwer", 4, 500]];   // Name, Startlänge, Tempo in ms
+    let tempo = 700, fehler = 0;
+    const spiel = starte({ stufe: "", folge: [], pos: 0, leuchtet: null, zeigt: false, vorbei: false, beste: 0, text: "", art: "" }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", start)];
+      return [
+        el("p", { class: "uhr" }, "Länge: " + s.folge.length + " · Geschafft: " + s.beste + " · " + s.stufe),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr); color-scheme: only light" }, ...FELDER.map(([farbe, zeichen, name], i) =>
+          el("button", { "data-a": String(i), "aria-label": name, disabled: s.zeigt || s.vorbei, onclick: () => tippe(i),
+            style: "min-height: 110px; font-size: 44px; color: #fff; background: " + farbe + "; " +
+              (s.leuchtet === i ? "filter: brightness(1.7); box-shadow: 0 0 22px 8px " + farbe + "; border-color: #fff" : "filter: brightness(.75)") }, zeichen))),
+        meldung(s.text || (s.zeigt ? "Schau genau hin …" : "Jetzt du!"), s.art),
+        s.vorbei && el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 " + s.beste), el("div", {}, "Felder am Stück geschafft."))];
+    });
+    function abspielen() {
+      const s = spiel.stand;
+      Object.assign(s, { zeigt: true, pos: 0, leuchtet: null });
+      spiel.zeichne();
+      s.folge.forEach((f, i) => {
+        setTimeout(() => { s.leuchtet = f; s.text = ""; s.art = ""; spiel.zeichne(); melden(); }, 600 + i * tempo);
+        setTimeout(() => { s.leuchtet = null; spiel.zeichne(); melden(); }, 600 + i * tempo + tempo * .7);
+      });
+      setTimeout(() => { s.zeigt = false; spiel.zeichne(); melden(); }, 600 + s.folge.length * tempo);
+    }
+    function start(i) {
+      const [name, laenge, ms] = STUFEN[i];
+      tempo = ms;
+      spiel.stand.stufe = name;
+      spiel.stand.folge = Array.from({ length: laenge }, () => zz(0, 3));
+      abspielen();
+    }
+    function tippe(i) {
+      const s = spiel.stand;
+      if (s.zeigt || s.vorbei) return;
+      if (i !== s.folge[s.pos]) {
+        fehler++;
+        s.vorbei = fehler > 1;
+        s.text = s.vorbei ? "Ende. Tippe auf „Neue Runde“." : "Nicht ganz. Schau noch einmal zu.";
+        s.art = "falsch";
+        s.zeigt = !s.vorbei;
+        spiel.zeichne();
+        if (!s.vorbei) setTimeout(abspielen, 900);
+        return;
+      }
+      s.pos++;
+      if (s.pos === s.folge.length) {
+        s.beste = s.folge.length;
+        fehler = 0;
+        Object.assign(s, { zeigt: true, text: "✅ Richtig! Die Folge wird länger.", art: "richtig" });
+        s.folge.push(zz(0, 3));
+        spiel.zeichne();
+        setTimeout(abspielen, 900);
+      } else spiel.zeichne();
+    }
+  </script>
+</body>
+</html>

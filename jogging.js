@@ -67,3 +67,84 @@
 
   window.Jogging = { DAUER, aufgabe, wahl, uhr, starteUhr, takt, ergebnis };
 })();
+
+// ---------- Gerüst für die Übungen ohne Rechnen ----------
+(() => {
+  const { el, meldung, starte } = Spiel;
+  const STUFEN = ["Leicht", "Mittel", "Schwer"];
+  const zz = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const eins = liste => liste[zz(0, liste.length - 1)];
+  const mische = liste => {
+    const a = [...liste];
+    for (let i = a.length - 1; i > 0; i--) { const j = zz(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  // Nach zeitgesteuerten Änderungen die Übertragung an die Lehreransicht anstoßen
+  const melden = () => document.dispatchEvent(new Event("change"));
+  const stufenwahl = (text, start) => el("div", {}, el("p", {}, text),
+    el("div", { class: "karten" }, ...STUFEN.map((s, i) =>
+      el("button", { class: "karte", onclick: () => start(i) }, "▶️ " + s))));
+
+  // def.neu(stufe, vorher, nr) -> Aufgabe mit .loesung
+  // def.zeige(a, knopf, neuZeichnen) -> Elemente; knopf(wert, inhalt, attribute) erzeugt eine Antworttaste
+  // def.hinweis(a) -> Text nach falscher Antwort
+  // def.anzahl: feste Zahl an Aufgaben ohne Zeitlimit; sonst 60 Sekunden
+  function uebung(def) {
+    const zeit = !def.anzahl;
+    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null }, s => {
+      if (s.vorbei) return [Jogging.ergebnis(s)];
+      if (!s.laeuft && !s.a) return [stufenwahl(zeit ? "Wähle eine Stufe. Die Zeit läuft sofort los." : "Wähle eine Stufe. Du hast so viel Zeit, wie du brauchst.", start)];
+      const fest = s.gewaehlt !== null;          // ohne Zeitlimit: Lösung ansehen, dann „Weiter“
+      const knopf = (wert, inhalt, attribute = {}) => el("button", {
+        ...attribute, "data-a": String(wert), disabled: fest,
+        class: (attribute.class || "") + (fest && wert === s.a.loesung ? " loesung" : fest && wert === s.gewaehlt ? " daneben" : ""),
+        onclick: () => antworte(wert)
+      }, inhalt);
+      return [
+        zeit ? Jogging.uhr(spiel) : el("p", { class: "uhr" }, "Aufgabe " + (s.nr + 1) + " von " + def.anzahl + " · Richtig: " + s.richtig + " · " + s.stufe),
+        ...def.zeige(s.a, knopf, () => spiel.zeichne(), fest),
+        meldung(s.text, s.art),
+        fest && el("div", { class: "mitte-knopf" }, el("button", { onclick: weiter }, "Weiter"))
+      ];
+    });
+    let stufe = 0;
+    if (zeit) Jogging.takt(spiel);
+
+    function start(i) {
+      stufe = i;
+      const s = spiel.stand;
+      s.stufe = STUFEN[i];
+      if (zeit) Jogging.starteUhr(spiel);
+      s.a = def.neu(stufe, null, 0);
+      spiel.zeichne();
+    }
+    function antworte(wert) {
+      const s = spiel.stand;
+      if (zeit ? !s.laeuft : s.gewaehlt !== null) return;
+      const ok = wert === s.a.loesung;
+      s.gesamt++;
+      if (ok) s.richtig++;
+      s.text = ok ? "✅ Richtig!" : "❌ " + def.hinweis(s.a);
+      s.art = ok ? "richtig" : "falsch";
+      if (zeit) s.a = def.neu(stufe, s.a, s.gesamt);
+      else s.gewaehlt = wert;
+      spiel.zeichne();
+    }
+    function weiter() {
+      const s = spiel.stand;
+      s.nr++;
+      if (s.nr >= def.anzahl) s.vorbei = true;
+      else { s.a = def.neu(stufe, s.a, s.nr); Object.assign(s, { gewaehlt: null, text: "", art: "" }); }
+      spiel.zeichne();
+    }
+    // Pfeiltasten am Computer
+    if (def.tasten) document.addEventListener("keydown", e => {
+      const s = spiel.stand;
+      if (document.body.inert || !s.laeuft || e.repeat || !(e.key in def.tasten)) return;
+      e.preventDefault();
+      antworte(def.tasten[e.key]);
+    });
+    return spiel;
+  }
+  Object.assign(window.Jogging, { uebung, stufenwahl, zz, eins, mische, melden });
+})();

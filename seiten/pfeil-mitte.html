@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pfeil in der Mitte</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Pfeil in der Mitte</h2>
+  <p>Wohin zeigt der Pfeil in der <strong>Mitte</strong>? Die anderen wollen dich ablenken. Du hast 60 Sekunden. Am Computer gehen auch die Pfeiltasten.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { eins } = Jogging;
+    const pfeil = r => r === "links" ? "←" : "→";
+    Jogging.uebung({
+      tasten: { ArrowLeft: "links", ArrowRight: "rechts" },
+      neu(stufe) {
+        const mitte = eins(["links", "rechts"]), anders = mitte === "links" ? "rechts" : "links";
+        const aussen = Math.random() < [0.7, 0.5, 0.25][stufe] ? mitte : anders;
+        return { n: [3, 5, 7][stufe], aussen, loesung: mitte };
+      },
+      zeige: (a, knopf) => [
+        el("div", { class: "buehne", style: "font-size: 40px; font-weight: 800; white-space: nowrap" },
+          ...Array.from({ length: a.n }, (_, i) => el("span", { style: "display: inline-block; width: 1.05em" }, pfeil(i === (a.n - 1) / 2 ? a.loesung : a.aussen)))),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" }, knopf("links", "← Links"), knopf("rechts", "Rechts →"))],
+      hinweis: a => "Die Mitte zeigte nach " + a.loesung + "."
+    });
+  </script>
+</body>
+</html>

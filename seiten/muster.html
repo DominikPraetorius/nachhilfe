@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muster fortsetzen</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Muster fortsetzen</h2>
+  <p>Welches Zeichen kommt als Nächstes?</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { eins, mische } = Jogging;
+    const ZEICHEN = "🔴 🔵 🟢 🟡 🟣 🟦 🔺 ⭐ 🌙 ❤️".split(" ");
+    Jogging.uebung({
+      anzahl: 8,
+      neu(stufe) {
+        const [A, B, C, D] = mische(ZEICHEN);
+        let folge, loesung, pool = [A, B, C, D];
+        const wiederhole = (kern, n) => Array.from({ length: n + 1 }, (_, i) => kern[i % kern.length]);
+        const art = eins([
+          [[[A, B]], 6],                                          // Leicht: AB
+          [[[A, A, B]], 7, [[A, B, C]], 7, [[A, B, B]], 7],       // Mittel
+          ["wachsend", 0, "drehen", 0, [[A, B, B, C]], 9]         // Schwer
+        ][stufe].reduce((r, x, i, l) => i % 2 ? r : [...r, [x, l[i + 1]]], []));
+        if (art[0] === "wachsend") { folge = [A, B, A, B, B, A, B, B, B]; loesung = A; }
+        else if (art[0] === "drehen") {
+          const kreis = eins([["⬆️", "➡️", "⬇️", "⬅️"], ["⬆️", "⬅️", "⬇️", "➡️"]]);
+          const alle = wiederhole(kreis, 6 + eins([0, 1, 2, 3]));
+          loesung = alle.pop(); folge = alle; pool = kreis;
+        } else {
+          const alle = wiederhole(art[0][0], art[1]);
+          loesung = alle.pop(); folge = alle;
+        }
+        return { folge, loesung, auswahl: mische(pool) };
+      },
+      zeige: (a, knopf, z, fest) => [
+        el("div", { class: "buehne reihe" }, ...a.folge.map(f => el("span", {}, f)), el("span", {}, fest ? a.loesung : "❔")),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(4, 1fr)" }, ...a.auswahl.map(f => knopf(f, f)))],
+      hinweis: a => "Richtig wäre " + a.loesung
+    });
+  </script>
+</body>
+</html>

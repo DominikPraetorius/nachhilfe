@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regelwechsel</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Regelwechsel</h2>
+  <p>Oben steht, wonach du sortieren sollst: nach der <strong>Farbe</strong> oder nach der <strong>Form</strong>. Die Regel wechselt. Du hast 60 Sekunden.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { eins } = Jogging;
+    const FARBE = { Rot: "#ff6b6b", Blau: "#63adff" }, FORM = { Kreis: "●", Quadrat: "■" };
+    Jogging.uebung({
+      neu(stufe, vorher, nr) {
+        let regel = vorher?.regel || eins(["Farbe", "Form"]);
+        const wechsel = stufe === 2 ? Math.random() < .5 : nr > 0 && nr % [8, 4][stufe] === 0;
+        if (vorher && wechsel) regel = regel === "Farbe" ? "Form" : "Farbe";
+        const farbe = eins(Object.keys(FARBE)), form = eins(Object.keys(FORM));
+        return { regel, farbe, form, loesung: regel === "Farbe" ? farbe : form };
+      },
+      zeige: (a, knopf) => [
+        el("p", { style: "text-align: center; font-size: 24px; margin: 4px" }, "Sortiere nach der ", el("strong", {}, a.regel.toUpperCase())),
+        el("div", { class: "buehne", style: "font-size: 90px; line-height: 1.2; color: " + FARBE[a.farbe], role: "img", "aria-label": a.farbe + " " + a.form }, FORM[a.form]),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          ...Object.keys(a.regel === "Farbe" ? FARBE : FORM).map(w => knopf(w, w)))],
+      hinweis: a => "Nach " + a.regel + " war es " + a.loesung + "."
+    });
+  </script>
+</body>
+</html>

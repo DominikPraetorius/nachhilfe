@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farbe oder Wort?</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Farbe oder Wort?</h2>
+  <p>Tippe die <strong>Schriftfarbe</strong> an, nicht das Wort, das dort steht. Du hast 60 Sekunden.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { zz, eins } = Jogging;
+    const FARBEN = { Rot: "#ff6b6b", Blau: "#63adff", "Grün": "#4ade80", Gelb: "#fde047", Lila: "#c99bff" };
+    Jogging.uebung({
+      neu(stufe, vorher) {
+        const namen = Object.keys(FARBEN).slice(0, [3, 4, 5][stufe]);
+        const passt = [0.5, 0.25, 0.1][stufe];       // Anteil, bei dem Wort und Farbe übereinstimmen
+        let wort, farbe;
+        do { wort = eins(namen); farbe = Math.random() < passt ? wort : eins(namen.filter(n => n !== wort)); }
+        while (vorher && vorher.wort === wort && vorher.loesung === farbe);
+        return { wort, loesung: farbe, namen };
+      },
+      zeige: (a, knopf) => [
+        el("div", { class: "buehne", style: "font-size: 56px; font-weight: 900; color: " + FARBEN[a.loesung] }, a.wort.toUpperCase()),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(" + (a.namen.length === 4 ? 2 : 3) + ", 1fr)" }, ...a.namen.map(n => knopf(n, n)))],
+      hinweis: a => "Die Schrift war " + a.loesung + "."
+    });
+  </script>
+</body>
+</html>

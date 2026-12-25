@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Was fehlt?</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Was fehlt?</h2>
+  <p>Merke dir die Bilder. Danach ist eines verschwunden. Welches war es?</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script>
+    const { el } = Spiel, { eins, mische } = Jogging;
+    const BILDER = "🍎 🍌 🚗 🚲 ⚽ 🎈 🐶 🐱 🐸 🌳 🌻 🏠 📕 ✏️ 🔑 👑 🎸 ⏰ 🍕 🧦 ⭐ 🌙 ☂️ 🎁".split(" ");
+    Jogging.uebung({
+      anzahl: 5,
+      neu(stufe) {
+        const zeigen = mische(BILDER).slice(0, [4, 6, 9][stufe]);
+        const fehlt = eins(zeigen), rest = zeigen.filter(b => b !== fehlt);
+        const falsche = mische(BILDER.filter(b => !zeigen.includes(b))).slice(0, stufe + 2);
+        // Leicht: die Plätze bleiben, sonst werden die Bilder neu gemischt
+        const danach = stufe === 0 ? zeigen.map(b => b === fehlt ? "❔" : b) : mische(rest);
+        return { zeigen, danach, auswahl: mische([fehlt, ...falsche]), loesung: fehlt, verdeckt: false };
+      },
+      zeige(a, knopf, zeichne) {
+        const bilder = el("div", { class: "buehne reihe" }, ...(a.verdeckt ? a.danach : a.zeigen).map(b => el("span", {}, b)));
+        if (!a.verdeckt) return [bilder, el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { a.verdeckt = true; zeichne(); } }, "Gemerkt!"))];
+        return [bilder, el("p", {}, "Welches Bild fehlt?"),
+          el("div", { class: "feld", style: "grid-template-columns: repeat(3, 1fr)" }, ...a.auswahl.map(b => knopf(b, b)))];
+      },
+      hinweis: a => "Gefehlt hat " + a.loesung
+    });
+  </script>
+</body>
+</html>
