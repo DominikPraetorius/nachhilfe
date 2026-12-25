@@ -47,7 +47,7 @@
     return Spiel.el("p", { class: "uhr" }, "⏱️ " + Math.ceil(s.rest) + " s · Richtig: " + s.richtig + " · " + s.stufe);
   }
   function starteUhr(spiel) {
-    bis = Date.now() + DAUER * 1000;
+    bis = Date.now() + spiel.stand.rest * 1000;
     spiel.stand.laeuft = true;
   }
   function takt(spiel) {
@@ -88,10 +88,10 @@
   // def.neu(stufe, vorher, nr) -> Aufgabe mit .loesung
   // def.zeige(a, knopf, neuZeichnen) -> Elemente; knopf(wert, inhalt, attribute) erzeugt eine Antworttaste
   // def.hinweis(a) -> Text nach falscher Antwort
-  // def.anzahl: feste Zahl an Aufgaben ohne Zeitlimit; sonst 60 Sekunden
+  // def.anzahl: feste Zahl an Aufgaben ohne Zeitlimit; sonst def.dauer Sekunden (Standard 60)
   function uebung(def) {
     const zeit = !def.anzahl;
-    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null }, s => {
+    const spiel = starte({ laeuft: false, vorbei: false, rest: def.dauer || Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null }, s => {
       if (s.vorbei) return [Jogging.ergebnis(s)];
       if (!s.laeuft && !s.a) return [stufenwahl(zeit ? "Wähle eine Stufe. Die Zeit läuft sofort los." : "Wähle eine Stufe. Du hast so viel Zeit, wie du brauchst.", start)];
       const fest = s.gewaehlt !== null;          // ohne Zeitlimit: Lösung ansehen, dann „Weiter“

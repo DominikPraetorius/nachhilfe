@@ -9,11 +9,11 @@
 <body>
   <script src="../kopf.js?v=3"></script>
   <h2>Finde den Ausreißer</h2>
-  <p>Ein Zeichen ist anders als die anderen. Tippe es an. Du hast 60 Sekunden.</p>
+  <p>Ein Zeichen ist anders als die anderen. Tippe es an. Du hast 30 Sekunden.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js?v=4"></script>
+  <script src="../jogging.js?v=5"></script>
   <script>
     const { el } = Spiel, { zz, eins } = Jogging;
     const PAARE = [
@@ -22,6 +22,7 @@
       [["b", "d"], ["p", "q"], ["m", "n"], ["O", "Q"], ["E", "F"], ["ie", "ei"]]       // Schwer
     ];
     Jogging.uebung({
+      dauer: 30,
       neu(stufe) {
         const seite = [3, 4, 5][stufe], [viele, einer] = Math.random() < .5 ? eins(PAARE[stufe]) : [...eins(PAARE[stufe])].reverse();
         return { seite, viele, einer, loesung: zz(0, seite * seite - 1) };
