@@ -19,7 +19,7 @@
   <p>Steh auf, würfle und mach mit! Achte darauf, dass du genug Platz hast.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
-  <script src="../spiel.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
   <script src="../jogging.js?v=7"></script>
   <script src="../bewegung.js"></script>
   <script>
@@ -29,16 +29,31 @@
       ["drehen", "Mal langsam um dich selbst drehen", "dreh"], ["laufen", "Sekunden auf der Stelle laufen", "s"], ["armkreisen", "Sekunden Arme kreisen", "s"],
       ["einbein", "Sekunden auf einem Bein stehen", "s"], ["storch", "Sekunden wie ein Storch marschieren", "s"]];
     const STUFEN = { "Leicht": { mal: [3, 5], dreh: [2, 3], s: [5, 10] }, "Mittel": { mal: [5, 8], dreh: [3, 4], s: [10, 15] }, "Schwer": { mal: [8, 12], dreh: [4, 5], s: [15, 25] } };
-    const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0 }, s => {
+    const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0, timer: "", rest: 0 }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
       return [el("p", { class: "uhr" }, "Geschafft: " + s.geschafft + " · " + s.stufe),
-        el("div", { class: "buehne" }, el("div", { class: "riesig" }, bildVon(s.bild)),
-          el("div", { class: "ansage" }, s.rollt ? "…" : s.zahl === null ? "Würfle deine Bewegung!" : s.zahl + " " + s.text)),
+        el("div", { class: "buehne" }, el("div", { class: "riesig" }, typeof bildVon(s.bild) === "string" ? s.bild : imTakt(bildVon(s.bild))),
+          el("div", { class: "ansage" }, s.rollt ? "…" : s.zahl === null ? "Würfle deine Bewegung!" : s.zahl + " " + s.text),
+          s.timer === "laeuft" && el("div", { class: "ansage" }, "⏱️ " + s.rest + " s"),
+          s.timer === "fertig" && el("div", { class: "ansage" }, "⌛ Zeit ist um!")),
+        s.timer === "bereit" && el("div", { class: "mitte-knopf" }, el("button", { "data-fern": "start", onclick: starteTimer }, "▶️ Timer starten")),
         el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
           el("button", { disabled: s.rollt, onclick: wuerfle }, "🎲 Würfeln"),
-          el("button", { disabled: s.rollt || s.zahl === null || s.fertig, onclick: () => { s.geschafft++; s.fertig = true; spiel.zeichne(); } }, "✅ Geschafft"))];
+          el("button", { disabled: s.rollt || s.zahl === null || s.fertig || s.timer === "laeuft", onclick: () => { s.geschafft++; s.fertig = true; spiel.zeichne(); } }, "✅ Geschafft"))];
     });
     let letzte = -1;
+    function starteTimer() {
+      const s = spiel.stand;
+      s.timer = "laeuft";
+      Bewegung.countdown(spiel, s.zahl, () => { s.timer = "fertig"; });
+    }
+    // Animationen an die Uhrzeit koppeln, damit sie beim sekündlichen Neuzeichnen nicht von vorn beginnen
+    function imTakt(div) {
+      const jetzt = Date.now() / 1000;
+      div.querySelector("svg")?.setCurrentTime(jetzt % 3600);
+      div.querySelectorAll(".zu, .auf").forEach(g => g.style.animationDelay = -(jetzt % 1.2) - (g.classList.contains("auf") ? .6 : 0) + "s");
+      return div;
+    }
     // Gezeichneter Storch: abwechselnd ein Knie hoch nach vorn, wie man es nachmachen soll
     function storch() {
       const div = el("div", {});
@@ -124,14 +139,15 @@
       let nr;
       do nr = zz(0, BEWEGUNGEN.length - 1); while (nr === letzte);
       letzte = nr;
-      Object.assign(s, { rollt: true, fertig: false });
+      Bewegung.halt();
+      Object.assign(s, { rollt: true, fertig: false, timer: "" });
       let i = 0;
       const rollen = setInterval(() => {
         if (++i < 8) s.bild = BEWEGUNGEN[zz(0, BEWEGUNGEN.length - 1)][0];
         else {
           clearInterval(rollen);
           const [bild, text, art] = BEWEGUNGEN[nr];
-          Object.assign(s, { bild, text, art, zahl: zz(...STUFEN[s.stufe][art]), rollt: false });
+          Object.assign(s, { bild, text, art, zahl: zz(...STUFEN[s.stufe][art]), rollt: false, timer: art === "s" ? "bereit" : "" });
         }
         spiel.zeichne(); melden();
       }, 100);

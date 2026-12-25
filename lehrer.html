@@ -67,6 +67,7 @@
     }
     rahmen.addEventListener("load", uebertrage);
     rahmen.addEventListener("load", () => rahmen.contentWindow.klickMelden = k => senden("klick", { seite: aktiv, k }));
+    rahmen.addEventListener("load", () => rahmen.contentWindow.fernMelden = () => senden("fern", { seite: aktiv }));
     let leuchtetBis = 0;                    // Klick des Schülers erst zeigen, dann neu zeichnen
     rahmen.addEventListener("load", () => rahmen.contentWindow.duell?.starte("lehrer", d => senden("duell", d)));
     wahl.addEventListener("change", () => {

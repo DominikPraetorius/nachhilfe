@@ -35,10 +35,18 @@
       const knoten = zeichne(spiel.stand).filter(Boolean);
       feld.replaceChildren(...knoten);
     };
+    let nurStart = null;
     window.spielstand = () => spiel.stand;
     window.zeigeStand = stand => {                // nur Lehreransicht
       spiel.stand = stand;
-      document.body.inert = true;
+      if (!window.Bewegung) document.body.inert = true;
+      else if (!nurStart) {                          // Bewegungsspiele: nur der Timer-Start ist bedienbar
+        nurStart = e => {
+          e.preventDefault(); e.stopPropagation();
+          if (e.target.closest("[data-fern]:enabled")) window.fernMelden?.();
+        };
+        document.addEventListener("click", nurStart, true);
+      }
       spiel.zeichne();
     };
     document.body.append(el("button", {

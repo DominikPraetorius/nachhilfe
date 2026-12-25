@@ -16,7 +16,7 @@
   <p>Steh auf und mach die Figur nach, wie in einem Spiegel. Halte still, bis die Zeit abgelaufen ist.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
-  <script src="../spiel.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
   <script src="../jogging.js?v=7"></script>
   <script src="../bewegung.js"></script>
   <script>
@@ -53,7 +53,7 @@
         el("div", { class: "buehne" }, figur(pose.l), el("div", { class: "ansage", style: "font-size: 22px" }, pose.name),
           el("div", { class: "ansage" }, s.phase === "halten" ? "⏱️ " + s.rest + " s" : s.phase === "geschafft" ? "✅ Geschafft!" : "")),
         el("div", { class: "mitte-knopf" },
-          s.phase === "bereit" && el("button", { onclick: halten }, "▶️ Ich halte die Pose"),
+          s.phase === "bereit" && el("button", { "data-fern": "start", onclick: halten }, "▶️ Timer starten"),
           s.phase === "geschafft" && el("button", { onclick: weiter }, "Weiter"))];
     });
     function start(i) {

@@ -57,6 +57,7 @@
         },
         anfrage: () => stand(),
         duell: d => rahmen.contentWindow?.duell?.empfange(d),
+        fern: p => { if (p.seite === aktiv) rahmen.contentDocument?.querySelector("[data-fern]:enabled")?.click(); },
         klick: p => { if (p.seite === aktiv) rahmen.contentWindow?.leuchte?.(p.k); }
       }, (ok, s) => {
         document.getElementById("status").textContent = ok ? "Verbunden" : "Keine Verbindung";

@@ -16,7 +16,7 @@
   <p>Steh auf und hole den Gegenstand, bevor die Zeit abläuft. Nichts Spitzes, Heißes oder Schweres nehmen!</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
-  <script src="../spiel.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
   <script src="../jogging.js?v=7"></script>
   <script src="../bewegung.js"></script>
   <script>
@@ -27,10 +27,11 @@
       "Schwer": ["zwei Dinge, die sich reimen", "drei Dinge in derselben Farbe", "ein Nomen mit „die“", "ein zusammengesetztes Nomen", "etwas mit genau drei Silben", "etwas, das mit dem gleichen Buchstaben beginnt wie dein Name", "etwas, das man biegen kann", "etwas, das älter ist als du", "drei Dinge und lege sie der Größe nach hin", "etwas, das mit M beginnt und weich ist"]
     };
     const ZEIT = { "Leicht": 45, "Mittel": 35, "Schwer": 30 };
-    const spiel = starte({ stufe: "", auftrag: "", rest: 0, laeuft: false, text: "", gefunden: 0 }, s => {
+    const spiel = starte({ stufe: "", auftrag: "", rest: 0, laeuft: false, bereit: false, text: "", gefunden: 0 }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(AUFTRAEGE)[i]; neu(); })];
       return [el("p", { class: "uhr" }, (s.laeuft ? "⏱️ " + s.rest + " s · " : "") + "Gefunden: " + s.gefunden + " · " + s.stufe),
         el("div", { class: "buehne" }, el("div", { class: "riesig" }, "🔍"), el("div", { class: "ansage" }, "Hol " + s.auftrag + "!"), el("div", {}, s.text)),
+        s.bereit && el("div", { class: "mitte-knopf" }, el("button", { "data-fern": "start", onclick: starteTimer }, "▶️ Timer starten")),
         el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
           el("button", { disabled: !s.laeuft, onclick: () => {
             Bewegung.halt();
@@ -42,7 +43,13 @@
     function neu() {
       const s = spiel.stand, liste = AUFTRAEGE[s.stufe];
       s.auftrag = liste[Auswahl.ziehe("suche" + s.stufe, liste.length, 1)[0]];
-      Object.assign(s, { laeuft: true, text: "" });
+      Bewegung.halt();
+      Object.assign(s, { laeuft: false, bereit: true, text: "" });
+      spiel.zeichne();
+    }
+    function starteTimer() {
+      const s = spiel.stand;
+      Object.assign(s, { laeuft: true, bereit: false });
       Bewegung.countdown(spiel, ZEIT[s.stufe], () => Object.assign(s, { laeuft: false, text: "⌛ Zeit ist um." }));
     }
   </script>

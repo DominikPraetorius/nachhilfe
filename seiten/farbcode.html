@@ -16,7 +16,7 @@
   <p>Jede Farbe bedeutet eine Bewegung. Steh auf und reagiere, sobald die Farbe wechselt!</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
-  <script src="../spiel.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
   <script src="../jogging.js?v=7"></script>
   <script src="../bewegung.js"></script>
   <script>
@@ -43,7 +43,7 @@
       }
       return [el("p", { class: "uhr" }, s.stufe), s.phase === "ende" && el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 Geschafft!")),
         el("p", {}, stufe.hilfe ? "Das sind die Farben:" : "Merke dir die Farben. Beim Spielen steht die Bewegung nicht mehr dabei."), legende,
-        el("div", { class: "mitte-knopf" }, el("button", { onclick: los }, s.phase === "ende" ? "Noch einmal" : "▶️ Los!"))];
+        el("div", { class: "mitte-knopf" }, el("button", { "data-fern": "start", onclick: los }, s.phase === "ende" ? "Noch einmal" : "▶️ Los!"))];
     });
     function naechste() {
       const s = spiel.stand, st = STUFEN[s.stufe];
