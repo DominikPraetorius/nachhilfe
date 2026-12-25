@@ -40,7 +40,8 @@
         return { folge, loesung, auswahl: mische(pool) };
       },
       zeige: (a, knopf, z, fest) => [
-        el("div", { class: "buehne reihe" }, ...a.folge.map(f => el("span", {}, f)), el("span", {}, fest ? a.loesung : "❔")),
+        // Eine einzige Zeile: Die Zeichen schrumpfen auf schmalen Handys, damit ❔ immer rechts daneben steht
+        el("div", { class: "buehne reihe", style: "flex-wrap: nowrap; align-items: center; gap: 2px; padding: 14px 6px; font-size: min(34px, calc((min(100vw, 450px) - 60px) / " + (a.folge.length + 1) * 1.4 + "))" }, ...a.folge.map(f => el("span", {}, f)), el("span", {}, fest ? a.loesung : "❔")),
         el("div", { class: "feld", style: "grid-template-columns: repeat(4, 1fr)" }, ...a.auswahl.map(f => knopf(f, f)))],
       hinweis: a => "Richtig wäre " + a.loesung
     });
