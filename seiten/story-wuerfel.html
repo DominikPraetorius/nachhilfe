@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story-Würfel</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    /* Würfel bleiben auch in Dunkelmodi hell, damit die Bilder gut erkennbar sind */
+    .wurf { color-scheme: only light; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 360px; margin: 14px auto; }
+    .wuerfel { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: min(56px, 15vw);
+      background: linear-gradient(145deg, #ffffff, #e4e9f5); border: 2px solid #6b7a99; border-radius: 18px; box-shadow: 0 5px 0 #8592b0; }
+    .rollt { animation: rollen .6s ease-out; }
+    @keyframes rollen { from { transform: rotate(-200deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Story-Würfel</h2>
+  <p>Würfle, deute die Bilder und schreibe eine Geschichte, in der alle vorkommen.<br>
+    <span lang="en"><em>Roll the dice, read the pictures and write a story that uses all of them.</em></span></p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script>
+    const { starte, el } = Spiel;
+    // Nur Bilder, keine Wörter: So passt die Übung zu jeder Sprache
+    const BILDER = ("🐶 🐱 🐉 🦉 🐢 🦁 🐘 🐟 🦋 🕷️ 👑 🧙 🤖 👻 👽 👶 👵 🕵️ 🏰 🏠 ⛺ 🏫 🏝️ 🌋 🏔️ 🌳 🌵 🌊 " +
+      "🌙 ☀️ ⚡ 🌈 ❄️ 🔥 ☂️ 🚀 🚲 🚂 ⛵ ✈️ 🎈 🎁 🔑 🔒 🗺️ 🧭 🔦 💡 ⏰ ⌛ 📕 ✉️ 📱 📷 🔭 🧲 🪜 🪞 🔔 " +
+      "🎸 🎭 🎨 ⚽ 🏆 💎 💰 🍎 🍰 🍕 🥚 🍄 🌹 🦴 👣 👁️ ❤️ 💤 ❓ 🚪 🛏️ 🧦 👓 🎩 ✂️ 🔨 ⚓ 🕯️").split(" ");
+    const woerter = t => (t.trim().match(/\S+/g) || []).length;
+    let neuerWurf = false;                          // nur direkt nach dem Würfeln animieren
+
+    const spiel = starte({ wurf: null, text: "" }, s => {
+      const knoepfe = el("div", { class: "feld", style: "grid-template-columns: repeat(3, 1fr)" },
+        ...[3, 6, 9].map(n => el("button", { "aria-label": n + " Würfel", onclick: () => wuerfle(n) }, "🎲 " + n)));
+      if (!s.wurf) return [knoepfe];
+
+      const zaehler = el("p", { class: "uhr" }, "✍️ " + woerter(s.text));
+      const feld = el("textarea", { rows: 9, spellcheck: "false", autocomplete: "off", autocorrect: "off", "aria-label": "Geschichte / Story",
+        oninput: e => { s.text = e.target.value; zaehler.textContent = "✍️ " + woerter(s.text); } });
+      feld.value = s.text;
+      const rollt = neuerWurf;
+      neuerWurf = false;
+      return [knoepfe,
+        el("div", { class: "wurf" }, ...s.wurf.map(i => el("div", { class: "wuerfel" + (rollt ? " rollt" : ""), role: "img", "aria-label": BILDER[i] }, BILDER[i]))),
+        feld, zaehler];
+    });
+    function wuerfle(n) {
+      const s = spiel.stand;
+      if (s.text.trim() && !confirm("Neu würfeln und den Text löschen?\nRoll again and delete the text?")) return;
+      // Jedes Bild erscheint in einer Sitzung erst wieder, wenn alle an der Reihe waren
+      Object.assign(s, { wurf: Auswahl.ziehe("bilder", BILDER.length, n), text: "" });
+      neuerWurf = true;
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>

@@ -22,5 +22,6 @@ window.SEITEN = [
   { kategorie: "Deutsch", titel: "Fehler-Monster", datei: "seiten/fehler-monster.html" },
   { kategorie: "Deutsch", titel: "Sortierkörbe", datei: "seiten/sortierkoerbe.html" },
   { kategorie: "Deutsch", titel: "Geschichtenwürfel", datei: "seiten/geschichtenwuerfel.html" },
+  { kategorie: "Kreatives", titel: "Story-Würfel", datei: "seiten/story-wuerfel.html" },
   { kategorie: "Pause", titel: "Sieben auf einen Streich (zu zweit)", datei: "seiten/sieben-streich.html" }
 ];
