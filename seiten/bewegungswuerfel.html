@@ -25,9 +25,9 @@
   <script>
     const { el, starte } = Spiel, { zz, melden } = Jogging;
     // [Bild, Bewegung, Art]: "mal" = Anzahl Wiederholungen, "s" = Sekunden
-    const BEWEGUNGEN = [["hampelmann", "Hampelmänner", "mal"], ["🦘", "Sprünge auf der Stelle", "mal"], ["🙆", "Mal ganz groß strecken", "mal"],
-      ["🔄", "Mal langsam um dich selbst drehen", "dreh"], ["🏃", "Sekunden auf der Stelle laufen", "s"], ["armkreisen", "Sekunden Arme kreisen", "s"],
-      ["🦩", "Sekunden auf einem Bein stehen", "s"], ["storch", "Sekunden wie ein Storch marschieren", "s"]];
+    const BEWEGUNGEN = [["hampelmann", "Hampelmänner", "mal"], ["sprung", "Sprünge auf der Stelle", "mal"], ["strecken", "Mal ganz groß strecken", "mal"],
+      ["drehen", "Mal langsam um dich selbst drehen", "dreh"], ["laufen", "Sekunden auf der Stelle laufen", "s"], ["armkreisen", "Sekunden Arme kreisen", "s"],
+      ["einbein", "Sekunden auf einem Bein stehen", "s"], ["storch", "Sekunden wie ein Storch marschieren", "s"]];
     const STUFEN = { "Leicht": { mal: [3, 5], dreh: [2, 3], s: [5, 10] }, "Mittel": { mal: [5, 8], dreh: [3, 4], s: [10, 15] }, "Schwer": { mal: [8, 12], dreh: [4, 5], s: [15, 25] } };
     const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0 }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
@@ -73,16 +73,48 @@
         arm(24, -1) + arm(156, 1) + '</svg>';
       return div;
     }
+    // Gezeichnete Figuren statt Emojis: weiß = Körper, gelb = Bewegungsrichtung. [Beschreibung, SVG-Inhalt]
+    const kopf = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="#fde047" stroke="none"/>';
+    const linie = d => '<path d="' + d + '"/>';
+    const gelb = d => '<path d="' + d + '" stroke="#fde047" stroke-width="4"/>';
+    const boden = '<path d="M30 166 H150" stroke="#6b7a99" stroke-width="3"/>';
+    const FIGUREN = {
+      sprung: ["Figur, die in die Höhe springt", boden +
+        '<g>' + kopf(90, 40) + linie("M90 54 V100 M90 64 L68 86 M90 64 L112 86 M90 100 L78 122 L84 142 M90 100 L102 122 L96 142") +
+        '<animateTransform attributeName="transform" type="translate" values="0 16; 0 -18; 0 16" dur=".9s" repeatCount="indefinite"/></g>' +
+        gelb("M142 112 V62 M132 74 L142 60 L152 74 M38 112 V62 M28 74 L38 60 L48 74")],
+      strecken: ["Figur, die sich auf den Zehenspitzen weit nach oben streckt", boden +
+        kopf(90, 52) + linie("M90 66 V112 M90 74 L64 56 L64 14 M90 74 L116 56 L116 14 M90 112 L82 156 L86 165 M90 112 L98 156 L94 165") +
+        '<g>' + gelb("M40 52 V16 M31 27 L40 14 L49 27 M140 52 V16 M131 27 L140 14 L149 27") +
+        '<animateTransform attributeName="transform" type="translate" values="0 8; 0 -6; 0 8" dur="1.6s" repeatCount="indefinite"/></g>'],
+      drehen: ["Figur, die sich um sich selbst dreht", boden +
+        '<g transform="translate(90 0)"><g>' + kopf(0, 34) + linie("M0 48 V104 M0 62 L-34 74 M0 62 L34 74 M0 104 L-14 164 M0 104 L14 164") +
+        '<animateTransform attributeName="transform" type="scale" values="1 1; .2 1; -1 1; -.2 1; 1 1" dur="2.4s" repeatCount="indefinite"/></g></g>' +
+        gelb("M62 96 C34 100 34 122 90 124 C146 122 146 100 118 96 M128 86 L116 96 L128 106")],
+      laufen: ["Figur, die auf der Stelle läuft", boden +
+        '<g class="zu">' + kopf(100, 34) + linie("M96 48 L86 96 M93 60 L116 76 L130 62 M93 60 L70 70 L62 92 M86 96 L112 112 L108 142 M86 96 L74 132 L50 146") + '</g>' +
+        '<g class="auf">' + kopf(100, 34) + linie("M96 48 L86 96 M93 60 L108 82 L126 88 M93 60 L72 60 L56 74 M86 96 L94 128 L90 164 M86 96 L68 118 L44 114") + '</g>' +
+        gelb("M14 66 H40 M8 90 H36 M14 114 H34")],
+      einbein: ["Figur, die auf einem Bein steht", boden +
+        kopf(90, 34) + linie("M90 48 V104 M90 62 L58 66 L30 56 M90 62 L122 66 L150 56 M90 104 L90 164 M90 104 L122 116 L106 138")]
+    };
+    function zeichne(beschreibung, inhalt) {
+      const div = el("div", {});
+      div.innerHTML = '<svg viewBox="0 0 180 170" height="150" role="img" aria-label="' + beschreibung +
+        '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' + inhalt + '</svg>';
+      return div;
+    }
     // Für den Hampelmann gibt es kein passendes Emoji: gezeichnete Figur, die zwischen beiden Stellungen wechselt
     function bildVon(bild) {
       if (bild === "storch") return storch();
       if (bild === "armkreisen") return armkreisen();
+      if (FIGUREN[bild]) return zeichne(...FIGUREN[bild]);
       if (bild !== "hampelmann") return bild;
       const div = el("div", {});
       const figur = (klasse, arme, beine) => '<g class="' + klasse + '"><polyline points="60,55 ' + arme[0] + '"/><polyline points="60,55 ' + arme[1] +
         '"/><polyline points="60,95 ' + beine[0] + '"/><polyline points="60,95 ' + beine[1] + '"/></g>';
-      div.innerHTML = '<svg viewBox="0 0 120 170" height="120" role="img" aria-label="Hampelmann" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="60" cy="28" r="13" fill="#fde047" stroke="none"/><path d="M60 42 L60 95"/>' +
+      div.innerHTML = '<svg viewBox="-30 0 180 170" height="150" role="img" aria-label="Hampelmann" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M0 166 H120" stroke="#6b7a99" stroke-width="3"/><circle cx="60" cy="28" r="13" fill="#fde047" stroke="none"/><path d="M60 42 L60 95"/>' +
         figur("zu", ["46,75 42,98", "74,75 78,98"], ["55,128 53,162", "65,128 67,162"]) +
         figur("auf", ["34,36 44,6", "86,36 76,6"], ["42,126 24,160", "78,126 96,160"]) + '</svg>';
       return div;
