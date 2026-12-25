@@ -26,7 +26,7 @@
     const { el, starte } = Spiel, { zz, melden } = Jogging;
     // [Bild, Bewegung, Art]: "mal" = Anzahl Wiederholungen, "s" = Sekunden
     const BEWEGUNGEN = [["hampelmann", "Hampelmänner", "mal"], ["🦘", "Sprünge auf der Stelle", "mal"], ["🙆", "Mal ganz groß strecken", "mal"],
-      ["🔄", "Mal langsam um dich selbst drehen", "dreh"], ["🏃", "Sekunden auf der Stelle laufen", "s"], ["💪", "Sekunden Arme kreisen", "s"],
+      ["🔄", "Mal langsam um dich selbst drehen", "dreh"], ["🏃", "Sekunden auf der Stelle laufen", "s"], ["armkreisen", "Sekunden Arme kreisen", "s"],
       ["🦩", "Sekunden auf einem Bein stehen", "s"], ["storch", "Sekunden wie ein Storch marschieren", "s"]];
     const STUFEN = { "Leicht": { mal: [3, 5], dreh: [2, 3], s: [5, 10] }, "Mittel": { mal: [5, 8], dreh: [3, 4], s: [10, 15] }, "Schwer": { mal: [8, 12], dreh: [4, 5], s: [15, 25] } };
     const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0 }, s => {
@@ -54,9 +54,29 @@
         '<path d="M106 21 L146 33 L106 30 Z" fill="#ff5a3c"/></svg>';
       return div;
     }
+    // Stehende Figur mit ausgestreckten Armen; die Hände ziehen Kreise (gestrichelt mit Pfeil)
+    function armkreisen() {
+      const div = el("div", {});
+      // richtung: beide Arme kreisen spiegelbildlich
+      const arm = (handX, richtung) => {
+        const punkte = Array.from({ length: 13 }, (_, i) => {
+          const w = richtung * i * Math.PI / 6;
+          return [(handX + 15 * Math.sin(w)).toFixed(1), (62 - 15 * Math.cos(w)).toFixed(1)];
+        });
+        const bewege = (attribut, k) => '<animate attributeName="' + attribut + '" values="' + punkte.map(p => p[k]).join(";") + '" dur="1.2s" repeatCount="indefinite"/>';
+        return '<circle cx="' + handX + '" cy="62" r="15" stroke="#fde047" stroke-width="2.5" stroke-dasharray="6 6"/>' +
+          '<path d="M' + (handX - richtung * 6) + ' 41 L' + (handX + richtung * 3) + ' 47 L' + (handX - richtung * 6) + ' 53" stroke="#fde047" stroke-width="3.5"/>' +
+          '<line x1="90" y1="62" x2="' + punkte[0][0] + '" y2="' + punkte[0][1] + '">' + bewege("x2", 0) + bewege("y2", 1) + '</line>';
+      };
+      div.innerHTML = '<svg viewBox="0 0 180 170" height="150" role="img" aria-label="Figur mit ausgestreckten, kreisenden Armen" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="90" cy="34" r="13" fill="#fde047" stroke="none"/><path d="M90 48 L90 105 M90 105 L76 162 M90 105 L104 162"/>' +
+        arm(24, -1) + arm(156, 1) + '</svg>';
+      return div;
+    }
     // Für den Hampelmann gibt es kein passendes Emoji: gezeichnete Figur, die zwischen beiden Stellungen wechselt
     function bildVon(bild) {
       if (bild === "storch") return storch();
+      if (bild === "armkreisen") return armkreisen();
       if (bild !== "hampelmann") return bild;
       const div = el("div", {});
       const figur = (klasse, arme, beine) => '<g class="' + klasse + '"><polyline points="60,55 ' + arme[0] + '"/><polyline points="60,55 ' + arme[1] +
