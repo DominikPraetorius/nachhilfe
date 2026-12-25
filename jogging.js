@@ -60,12 +60,15 @@
       if (anzeige) anzeige.textContent = "⏱️ " + Math.ceil(s.rest) + " s · Richtig: " + s.richtig + " · " + s.stufe;
     }, 200);
   }
+  const herzen = (leben, max = 3) => Spiel.el("p", { class: "uhr", "aria-label": leben + " von " + max + " Leben" },
+    "❤️".repeat(leben) + "🖤".repeat(max - leben));
   const ergebnis = s => Spiel.el("div", { class: "kachel" },
+    s.leben === 0 && Spiel.el("div", {}, "💔 Alle Leben verbraucht."),
     Spiel.el("div", { class: "gross" }, "🏁 " + s.richtig + " richtig"),
     Spiel.el("div", {}, "Stufe: " + s.stufe),
     Spiel.el("div", {}, "von " + s.gesamt + " beantworteten Aufgaben. Tippe auf „Neue Runde“ für den nächsten Versuch."));
 
-  window.Jogging = { DAUER, aufgabe, wahl, uhr, starteUhr, takt, ergebnis };
+  window.Jogging = { DAUER, aufgabe, wahl, uhr, starteUhr, takt, ergebnis, herzen };
 })();
 
 // ---------- Gerüst für die Übungen ohne Rechnen ----------
@@ -92,8 +95,8 @@
   // def.leben: so viele Fehler beenden die Runde vorzeitig
   function uebung(def) {
     const zeit = !def.anzahl;
-    const spiel = starte({ laeuft: false, vorbei: false, rest: def.dauer || Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null, leben: def.leben || 0 }, s => {
-      if (s.vorbei) return [def.leben && !s.leben && el("p", { class: "uhr" }, "💔 Alle Leben verbraucht."), Jogging.ergebnis(s)];
+    const spiel = starte({ laeuft: false, vorbei: false, rest: def.dauer || Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null, leben: def.leben || null }, s => {
+      if (s.vorbei) return [Jogging.ergebnis(s)];
       if (!s.laeuft && !s.a) return [stufenwahl(zeit ? "Wähle eine Stufe. Die Zeit läuft sofort los." : "Wähle eine Stufe. Du hast so viel Zeit, wie du brauchst.", start)];
       const fest = s.gewaehlt !== null;          // ohne Zeitlimit: Lösung ansehen, dann „Weiter“
       const knopf = (wert, inhalt, attribute = {}) => el("button", {
@@ -103,7 +106,7 @@
       }, inhalt);
       return [
         zeit ? Jogging.uhr(spiel) : el("p", { class: "uhr" }, "Aufgabe " + (s.nr + 1) + " von " + def.anzahl + " · Richtig: " + s.richtig + " · " + s.stufe),
-        def.leben && el("p", { class: "uhr", "aria-label": s.leben + " von " + def.leben + " Leben" }, "❤️".repeat(s.leben) + "🖤".repeat(def.leben - s.leben)),
+        def.leben && Jogging.herzen(s.leben, def.leben),
         ...def.zeige(s.a, knopf, () => spiel.zeichne(), fest),
         meldung(s.text, s.art),
         fest && el("div", { class: "mitte-knopf" }, el("button", { onclick: weiter }, "Weiter"))

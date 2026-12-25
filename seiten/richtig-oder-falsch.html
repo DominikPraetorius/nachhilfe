@@ -16,11 +16,11 @@
 <body>
   <script src="../kopf.js?v=4"></script>
   <h2>Richtig oder falsch?</h2>
-  <p>Stimmt die Rechnung? Entscheide in 60 Sekunden so oft wie möglich. Mit Tastatur: R oder ← für richtig, F oder → für falsch.</p>
+  <p>Stimmt die Rechnung? Entscheide in 60 Sekunden so oft wie möglich. Du hast 3 Leben. Mit Tastatur: R oder ← für richtig, F oder → für falsch.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js?v=6"></script>
+  <script src="../jogging.js?v=7"></script>
   <script>
     const { el, meldung, starte } = Spiel;
     // Etwa die Hälfte der Gleichungen bekommt ein knapp falsches Ergebnis
@@ -34,10 +34,10 @@
       }
       return { frage, loesung, gezeigt, stimmt };
     }
-    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, g: null, text: "", art: "" }, s => {
+    const spiel = starte({ laeuft: false, vorbei: false, rest: Jogging.DAUER, richtig: 0, gesamt: 0, g: null, text: "", art: "", leben: 3 }, s => {
       if (s.vorbei) return [Jogging.ergebnis(s)];
       if (!s.laeuft) return [Jogging.wahl(start)];
-      return [Jogging.uhr(spiel),
+      return [Jogging.uhr(spiel), Jogging.herzen(s.leben),
         el("div", { class: "aufgabe-gross" }, s.g.frage + " = " + s.g.gezeigt),
         meldung(s.text, s.art),
         el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
@@ -59,6 +59,7 @@
       const ok = sagtStimmt === stimmt;
       s.gesamt++;
       if (ok) s.richtig++;
+      else if (--s.leben === 0) Object.assign(s, { laeuft: false, vorbei: true });
       s.text = ok ? "✅ Gut entschieden!" : "❌ Es ist " + frage + " = " + loesung;
       s.art = ok ? "richtig" : "falsch";
       s.g = gleichung(s.stufe, frage);

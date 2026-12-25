@@ -14,17 +14,17 @@
 <body>
   <script src="../kopf.js?v=4"></script>
   <h2>Farbfolge</h2>
-  <p>Schau zu, welche Felder aufleuchten, und tippe sie in derselben Reihenfolge nach. Jedes Feld hat seinen eigenen Ton. Die Folge wird immer länger.</p>
+  <p>Schau zu, welche Felder aufleuchten, und tippe sie in derselben Reihenfolge nach. Jedes Feld hat seinen eigenen Ton. Die Folge wird immer länger. Du hast 3 Leben.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js?v=6"></script>
+  <script src="../jogging.js?v=7"></script>
   <script>
     const { el, meldung, starte } = Spiel, { zz, melden } = Jogging;
     // [Farbe, Zeichen, Name, Farbe beim Leuchten]; Verläufe statt Farbfilter, damit Gelb nicht braun wirkt
     const FELDER = [["#d50000", "▲", "Rot", "#ff9e99"], ["#0d5bd7", "●", "Blau", "#a6c8ff"], ["#0a8f2f", "■", "Grün", "#9cffb4"], ["#ffd600", "★", "Gelb", "#fffbd1"]];
     const STUFEN = [["Leicht", 2, 900], ["Mittel", 3, 700], ["Schwer", 4, 500]];   // Name, Startlänge, Tempo in ms
-    let tempo = 700, fehler = 0;
+    let tempo = 700;
     // Jedes Feld hat einen festen Ton (C-Dur-Dreiklang), damit die Folge als Melodie im Ohr bleibt
     const TOENE = [261.63, 329.63, 392.00, 523.25];   // Rot C4, Blau E4, Grün G4, Gelb C5
     let audio = null;
@@ -46,7 +46,7 @@
       quelle.start(t);
       quelle.stop(t + sekunden);
     }
-    const spiel = starte({ stufe: "", folge: [], pos: 0, leuchtet: null, getippt: null, zeigt: false, vorbei: false, beste: 0, text: "", art: "" }, s => {
+    const spiel = starte({ stufe: "", folge: [], pos: 0, leuchtet: null, getippt: null, zeigt: false, vorbei: false, beste: 0, text: "", art: "", leben: 3 }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", start)];
       return [
         el("p", { class: "uhr" }, "Länge: " + s.folge.length + " · Geschafft: " + s.beste + " · " + s.stufe),
@@ -55,6 +55,7 @@
             style: "min-height: 110px; font-size: 44px; " + (s.leuchtet === i || s.getippt === i
               ? "color: #111827; background: linear-gradient(" + hell + "," + hell + "); box-shadow: 0 0 22px 8px " + farbe + "; border-color: #fff"
               : "color: " + (name === "Gelb" ? "#111827" : "#fff") + "; background: linear-gradient(" + farbe + "," + farbe + ")") }, zeichen))),
+        Jogging.herzen(s.leben),
         meldung(s.text || (s.zeigt ? "Schau genau hin …" : "Jetzt du!"), s.art),
         s.vorbei && el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 " + s.beste), el("div", {}, "Felder am Stück geschafft."))];
     });
@@ -90,9 +91,8 @@
       ton(i, .35);
       blinke(i);
       if (i !== s.folge[s.pos]) {
-        fehler++;
-        s.vorbei = fehler > 1;
-        s.text = s.vorbei ? "Ende. Tippe auf „Neue Runde“." : "Nicht ganz. Schau noch einmal zu.";
+        s.vorbei = --s.leben === 0;
+        s.text = s.vorbei ? "Alle Leben verbraucht. Tippe auf „Neue Runde“." : "Nicht ganz. Schau noch einmal zu.";
         s.art = "falsch";
         s.zeigt = !s.vorbei;
         spiel.zeichne();
@@ -102,7 +102,6 @@
       s.pos++;
       if (s.pos === s.folge.length) {
         s.beste = s.folge.length;
-        fehler = 0;
         Object.assign(s, { zeigt: true, text: "✅ Richtig! Die Folge wird länger.", art: "richtig" });
         s.folge.push(zz(0, 3));
         spiel.zeichne();
