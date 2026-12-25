@@ -14,7 +14,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="seiten.js?v=10"></script>
+  <script src="frisch.js"></script>
+  <script>document.write('<script src="seiten.js?t=' + Date.now() + '"><\/script>');</script>
   <script src="live.js?v=3"></script>
   <script>
     const raum = new URLSearchParams(location.search).get("raum");
@@ -48,8 +49,10 @@
       document.getElementById("warten").textContent = "Bitte öffne den vollständigen Link deiner Lehrkraft.";
     } else {
       senden = verbinde(raum, {
-        seite: p => {
-          if (!SEITEN.some(s => s.datei === p.datei) || p.datei === aktiv) return stand();
+        seite: async p => {
+          const bekannt = () => SEITEN.some(s => s.datei === p.datei);
+          if (!bekannt()) await ladeSeiten();           // neue Übung während der Stunde
+          if (!bekannt() || p.datei === aktiv) return stand();
           aktiv = p.datei;
           rahmen.src = aktiv;
           rahmen.hidden = false;
