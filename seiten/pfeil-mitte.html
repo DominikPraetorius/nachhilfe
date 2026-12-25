@@ -19,9 +19,13 @@
     const pfeil = r => r === "links" ? "←" : "→";
     Jogging.uebung({
       tasten: { ArrowLeft: "links", ArrowRight: "rechts" },
-      neu(stufe) {
-        const mitte = eins(["links", "rechts"]), anders = mitte === "links" ? "rechts" : "links";
-        const aussen = Math.random() < [0.7, 0.5, 0.25][stufe] ? mitte : anders;
+      neu(stufe, vorher) {
+        let mitte, aussen;
+        // Nie zweimal dasselbe Bild hintereinander, sonst wirkt der Klick wirkungslos
+        do {
+          mitte = eins(["links", "rechts"]);
+          aussen = Math.random() < [0.7, 0.5, 0.25][stufe] ? mitte : mitte === "links" ? "rechts" : "links";
+        } while (vorher && vorher.loesung === mitte && vorher.aussen === aussen);
         return { n: [3, 5, 7][stufe], aussen, loesung: mitte };
       },
       zeige: (a, knopf) => [
