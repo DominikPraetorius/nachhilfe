@@ -14,7 +14,7 @@
 <body>
   <script src="../kopf.js?v=3"></script>
   <h2>Farbfolge</h2>
-  <p>Schau zu, welche Felder aufleuchten, und tippe sie in derselben Reihenfolge nach. Die Folge wird immer länger.</p>
+  <p>Schau zu, welche Felder aufleuchten, und tippe sie in derselben Reihenfolge nach. Jedes Feld hat seinen eigenen Ton. Die Folge wird immer länger.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
@@ -24,6 +24,27 @@
     const FELDER = [["#c62828", "▲", "Rot"], ["#1565c0", "●", "Blau"], ["#2e7d32", "■", "Grün"], ["#f9a825", "★", "Gelb"]];
     const STUFEN = [["Leicht", 2, 900], ["Mittel", 3, 700], ["Schwer", 4, 500]];   // Name, Startlänge, Tempo in ms
     let tempo = 700, fehler = 0;
+    // Jedes Feld hat einen festen Ton (C-Dur-Dreiklang), damit die Folge als Melodie im Ohr bleibt
+    const TOENE = [261.63, 329.63, 392.00, 523.25];   // Rot C4, Blau E4, Grün G4, Gelb C5
+    let audio = null;
+    function tonAn() {                                // Browser erlauben Ton erst nach einem Tippen
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      audio = audio || new Audio();
+      if (audio.state !== "running") audio.resume();
+    }
+    function ton(i, sekunden) {
+      if (!audio) return;
+      const t = audio.currentTime, quelle = audio.createOscillator(), laut = audio.createGain();
+      quelle.type = "triangle";
+      quelle.frequency.value = TOENE[i];
+      laut.gain.setValueAtTime(0.0001, t);
+      laut.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      laut.gain.exponentialRampToValueAtTime(0.0001, t + sekunden);
+      quelle.connect(laut).connect(audio.destination);
+      quelle.start(t);
+      quelle.stop(t + sekunden);
+    }
     const spiel = starte({ stufe: "", folge: [], pos: 0, leuchtet: null, getippt: null, zeigt: false, vorbei: false, beste: 0, text: "", art: "" }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", start)];
       return [
@@ -47,12 +68,13 @@
       Object.assign(s, { zeigt: true, pos: 0, leuchtet: null });
       spiel.zeichne();
       s.folge.forEach((f, i) => {
-        setTimeout(() => { s.leuchtet = f; s.text = ""; s.art = ""; spiel.zeichne(); melden(); }, 600 + i * tempo);
+        setTimeout(() => { ton(f, tempo * .7 / 1000); s.leuchtet = f; s.text = ""; s.art = ""; spiel.zeichne(); melden(); }, 600 + i * tempo);
         setTimeout(() => { s.leuchtet = null; spiel.zeichne(); melden(); }, 600 + i * tempo + tempo * .7);
       });
       setTimeout(() => { s.zeigt = false; spiel.zeichne(); melden(); }, 600 + s.folge.length * tempo);
     }
     function start(i) {
+      tonAn();
       const [name, laenge, ms] = STUFEN[i];
       tempo = ms;
       spiel.stand.stufe = name;
@@ -62,6 +84,8 @@
     function tippe(i) {
       const s = spiel.stand;
       if (s.zeigt || s.vorbei) return;
+      tonAn();
+      ton(i, .35);
       blinke(i);
       if (i !== s.folge[s.pos]) {
         fehler++;
