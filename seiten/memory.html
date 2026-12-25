@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory (zu zweit)</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    .stand { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stand > div { text-align: center; padding: 8px; border: 2px solid var(--rand); border-radius: 12px; background: var(--flaeche); }
+    .stand > div.dran { border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent); font-weight: 700; }
+    .frage { min-height: 1.6em; text-align: center; font-weight: 700; }
+    /* Spielfeld bleibt auch in Dunkelmodi farbecht */
+    .brett { color-scheme: only light; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 420px; margin: 0 auto; perspective: 800px; }
+    .brett button { aspect-ratio: 1; padding: 0; border: 0; background: none; position: relative; transform-style: preserve-3d;
+      transition: transform .45s ease; -webkit-tap-highlight-color: transparent; }
+    .brett button.offen { transform: rotateY(180deg); }
+    .brett button:disabled { cursor: default; opacity: 1; }
+    .seite { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+      border: 2px solid #6b7a99; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-size: min(40px, 11vw); }
+    .hinten { background: repeating-linear-gradient(45deg, #7a1f3d 0 8px, #8f2a4a 8px 16px); color: #fde68a; }
+    .vorne { background: linear-gradient(145deg, #ffffff, #e4e9f5); color: #111827; transform: rotateY(180deg); }
+    .brett button.paar0 .vorne { background: #bfdbfe; border-color: #1d4ed8; }
+    .brett button.paar1 .vorne { background: #bbf7d0; border-color: #15803d; }
+    @media (prefers-reduced-motion: reduce) { .brett button { transition: none; } }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Memory (zu zweit)</h2>
+  <p>Deckt abwechselnd zwei Karten auf. Wer ein Paar findet, bekommt einen Punkt und ist noch einmal dran.</p>
+  <div id="spiel">Warte auf die Verbindung …</div>
+  <script>
+    const NAMEN = ["Lehrkraft", "Schüler"];
+    const BILDER = "🐶 🐱 🦊 🐸 🦉 🐘 🐢 🦋 🐙 🐝 🍎 🍌 🍓 🍕 🚀 🚲 ⛵ 🎈 🎸 ⚽ 🌈 🌻 🌙 🔑".split(" ");
+    const STUFEN = [["Leicht", 6], ["Mittel", 8], ["Schwer", 12]];     // Name, Anzahl Paare
+
+    // ---------- Regeln (laufen nur bei der Lehrkraft) ----------
+    function mische(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function neuesSpiel(paare = 8, start = 1, v = 0) {
+      const bilder = mische([...BILDER]).slice(0, paare);
+      return { v, id: Date.now(), paare, start, dran: start, karten: mische([...bilder, ...bilder]),
+        offen: [], gefunden: {}, punkte: [0, 0] };               // gefunden: Kartennummer -> Spieler
+    }
+    const vorbei = g => g.punkte[0] + g.punkte[1] === g.paare;
+
+    function handle(g, p, i) {
+      if (p !== g.dran || g.offen.length > 1 || !(i >= 0 && i < g.karten.length) || g.offen.includes(i) || i in g.gefunden) return false;
+      g.offen.push(i);
+      const [a, b] = g.offen;
+      if (b !== undefined && g.karten[a] === g.karten[b]) {
+        g.gefunden[a] = g.gefunden[b] = p;
+        g.punkte[p]++;
+        g.offen = [];
+      }
+      g.v++;
+      return true;
+    }
+
+    // ---------- Anzeige und Verbindung ----------
+    const feld = document.getElementById("spiel");
+    let ich = 1, sende = () => {}, spiel = null, sicht = null, gesendet = -1, zurueck = null, gebaut = null;
+
+    // Nur aufgedeckte Karten werden übertragen
+    const offen = g => ({ v: g.v, id: g.id, paare: g.paare, dran: g.dran, offen: g.offen, gefunden: g.gefunden, punkte: g.punkte,
+      bilder: g.karten.map((b, i) => g.offen.includes(i) || i in g.gefunden ? b : "") });
+
+    function verteile() {       // nur Lehrkraft
+      // Kein Paar: beide Karten kurz zeigen, dann umdrehen und Spieler wechseln
+      if (spiel.offen.length === 2 && !zurueck) zurueck = setTimeout(() => {
+        zurueck = null;
+        spiel.offen = [];
+        spiel.dran = 1 - spiel.dran;
+        spiel.v++;
+        verteile();
+      }, 1800);
+      try { sessionStorage.setItem("memory", JSON.stringify(spiel)); } catch {}
+      sicht = offen(spiel);
+      sende({ stand: sicht });
+      zeichne();
+    }
+    function tippe(i) {
+      if (ich === 0) { if (handle(spiel, 0, i)) verteile(); return; }
+      if (sicht.dran !== ich || gesendet === sicht.v) return;
+      gesendet = sicht.v;
+      sende({ zug: "dreh", i, v: sicht.v });
+      zeichne();
+    }
+    function starteNeu(paare) {
+      if (!vorbei(spiel) && !confirm("Spielstand verwerfen und neu beginnen?")) return;
+      clearTimeout(zurueck); zurueck = null;
+      spiel = neuesSpiel(paare, 1 - spiel.start, spiel.v + 1);      // wer beginnt, wechselt
+      verteile();
+    }
+
+    const el = (name, attribute = {}, ...kinder) => {
+      const e = document.createElement(name);
+      for (const [k, v] of Object.entries(attribute)) {
+        if (k === "onclick") e.onclick = v;
+        else if (v !== false) e.setAttribute(k, v === true ? "" : v);
+      }
+      e.append(...kinder.filter(Boolean));
+      return e;
+    };
+    let anzeige, frage, brett, neu;
+    function baue(g) {          // Karten bleiben bestehen, damit das Umdrehen sichtbar ist
+      gebaut = g.id;
+      anzeige = el("div", { class: "stand" });
+      frage = el("p", { class: "frage", "aria-live": "polite" });
+      brett = el("div", { class: "brett" }, ...g.bilder.map((_, i) =>
+        el("button", { "aria-label": "Karte " + (i + 1), "data-a": i, onclick: () => tippe(i) },
+          el("span", { class: "seite hinten", "aria-hidden": "true" }, "★"), el("span", { class: "seite vorne" }))));
+      neu = el("div", {});
+      feld.replaceChildren(anzeige, frage, brett, neu);
+    }
+    function zeichne() {
+      const g = sicht;
+      if (g.id !== gebaut) baue(g);
+      const fertig = vorbei(g), meins = g.dran === ich && gesendet !== g.v && g.offen.length < 2;
+      anzeige.replaceChildren(...[0, 1].map(p => el("div", { class: !fertig && g.dran === p ? "dran" : "" },
+        el("div", {}, NAMEN[p] + (p === ich ? " (du)" : "")), el("strong", {}, g.punkte[p] + (g.punkte[p] === 1 ? " Paar" : " Paare")))));
+      const [a, b] = g.punkte;
+      frage.textContent = fertig ? (a === b ? "🤝 Unentschieden!" : (a > b ? 0 : 1) === ich ? "🏆 Du hast gewonnen!" : "🏆 " + NAMEN[a > b ? 0 : 1] + " gewinnt!")
+        : g.offen.length === 2 ? "Kein Paar – merkt euch die Karten!"
+        : g.dran === ich ? "Du bist dran!" : NAMEN[g.dran] + " ist dran.";
+      [...brett.children].forEach((karte, i) => {
+        const bild = g.bilder[i], gefunden = i in g.gefunden;
+        karte.classList.toggle("offen", !!bild);
+        karte.classList.toggle("paar0", g.gefunden[i] === 0);
+        karte.classList.toggle("paar1", g.gefunden[i] === 1);
+        // Beim Zudecken bleibt das Bild stehen, bis die Karte umgedreht ist
+        if (bild) karte.lastChild.textContent = bild;
+        else setTimeout(() => { if (!sicht.bilder[i]) karte.lastChild.textContent = ""; }, 500);
+        karte.setAttribute("aria-description", bild ? bild + (gefunden ? ", Paar von " + NAMEN[g.gefunden[i]] : "") : "verdeckt");
+        karte.disabled = !meins || !!bild;
+      });
+      // Größe wählt und startet die Lehrkraft
+      neu.replaceChildren(...(ich === 0 ? [el("p", {}, "Neues Spiel:"),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(3, 1fr)" },
+          ...STUFEN.map(([name, paare]) => el("button", { onclick: () => starteNeu(paare) }, name + " (" + paare + ")")))] : []));
+    }
+
+    // Wird von index.html bzw. lehrer.html aufgerufen
+    window.duell = {
+      starte(rolle, senden) {
+        ich = rolle === "lehrer" ? 0 : 1;
+        sende = senden;
+        if (ich === 0) {
+          try { spiel = JSON.parse(sessionStorage.getItem("memory")); } catch {}
+          spiel ||= neuesSpiel();
+          verteile();
+        } else {
+          sende({ hallo: true });
+          // Gleicht verlorene Nachrichten aus
+          setInterval(() => sende({ hallo: true }), 3000);
+        }
+      },
+      empfange(d) {
+        if (ich === 0) {
+          if (!spiel) return;
+          if (d.zug && d.v === spiel.v && handle(spiel, 1, d.i)) verteile();
+          else if (d.zug || d.hallo) sende({ stand: offen(spiel) });
+        } else if (d.stand) {
+          const geaendert = JSON.stringify(d.stand) !== JSON.stringify(sicht);
+          const verloren = gesendet === d.stand.v;    // Zug kam nicht an: Karten wieder freigeben
+          if (verloren) gesendet = -1;
+          sicht = d.stand;
+          if (geaendert || verloren) zeichne();
+        }
+      }
+    };
+  </script>
+</body>
+</html>
