@@ -11,22 +11,22 @@
 
   // Schwierigkeitsgrade, je Eintrag eine Rechenart als [Aufgabe, Ergebnis]; Zahlenbereiche hier anpassen
   const STUFEN = {
-    "Leicht": [                                     // Ergebnisse bis 20, Einmaleins mit 2, 5 und 10
-      () => { const a = zz(1, 10), b = zz(1, 10); return plus(a, b); },
-      () => { const a = zz(3, 20), b = zz(1, Math.min(a, 10)); return minus(a, b); },
-      () => mal(eins([2, 5, 10]), zz(1, 5))
+    "Leicht": [                                     // Plus und Minus bis 10, dazu nur Mal 2 und Mal 10
+      () => { const a = zz(1, 9), b = zz(1, Math.min(5, 10 - a)); return plus(a, b); },
+      () => { const a = zz(3, 10), b = zz(1, Math.min(a, 5)); return minus(a, b); },
+      () => mal(eins([2, 10]), zz(1, 5))
     ],
-    "Mittel": [                                     // Zahlen bis 70, kleines Einmaleins bis 5 und mit 10
-      () => plus(zz(10, 40), zz(2, 30)),
-      () => { const a = zz(10, 50), b = zz(2, Math.min(a, 20)); return minus(a, b); },
-      () => mal(eins([2, 3, 4, 5, 10]), zz(2, 10)),
-      () => geteilt(eins([2, 3, 4, 5, 10]), zz(2, 5))
+    "Mittel": [                                     // Zahlen bis 60, Einmaleins mit 2, 3, 5 und 10
+      () => plus(zz(5, 20), zz(2, 10)),
+      () => { const a = zz(8, 30), b = zz(2, Math.min(a, 10)); return minus(a, b); },
+      () => mal(eins([2, 3, 5, 10]), zz(2, 6)),
+      () => geteilt(eins([2, 5, 10]), zz(2, 5))
     ],
-    "Schwer": [
-      () => plus(zz(2, 30), zz(2, 20)),
-      () => { const a = zz(5, 40), b = zz(1, a); return minus(a, b); },
-      () => mal(zz(2, 10), zz(2, 10)),
-      () => geteilt(zz(2, 10), zz(2, 10))
+    "Schwer": [                                     // Einmaleins bis 10 · 5
+      () => plus(zz(2, 25), zz(2, 15)),
+      () => { const a = zz(5, 30), b = zz(1, a); return minus(a, b); },
+      () => mal(zz(2, 10), zz(2, 5)),
+      () => geteilt(zz(2, 5), zz(2, 10))
     ]
   };
   const aufgabe = (stufe, vorher) => {
