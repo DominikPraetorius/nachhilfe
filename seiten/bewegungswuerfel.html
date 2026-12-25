@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bewegungswürfel</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    .ansage { font-size: 30px; font-weight: 800; line-height: 1.3; }
+    .buehne .riesig { font-size: 84px; line-height: 1.2; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Bewegungswürfel</h2>
+  <p>Steh auf, würfle und mach mit! Achte darauf, dass du genug Platz hast.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script src="../bewegung.js"></script>
+  <script>
+    const { el, starte } = Spiel, { zz, melden } = Jogging;
+    // [Bild, Bewegung, Art]: "mal" = Anzahl Wiederholungen, "s" = Sekunden
+    const BEWEGUNGEN = [["🤸", "Hampelmänner", "mal"], ["🦘", "Sprünge auf der Stelle", "mal"], ["🙆", "Mal ganz groß strecken", "mal"],
+      ["🔄", "Mal langsam um dich selbst drehen", "dreh"], ["🏃", "Sekunden auf der Stelle laufen", "s"], ["💪", "Sekunden Arme kreisen", "s"],
+      ["🦩", "Sekunden auf einem Bein stehen", "s"], ["🚶", "Sekunden wie ein Storch marschieren", "s"]];
+    const STUFEN = { "Leicht": { mal: [3, 5], dreh: [2, 3], s: [5, 10] }, "Mittel": { mal: [5, 8], dreh: [3, 4], s: [10, 15] }, "Schwer": { mal: [8, 12], dreh: [4, 5], s: [15, 25] } };
+    const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0 }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
+      return [el("p", { class: "uhr" }, "Geschafft: " + s.geschafft + " · " + s.stufe),
+        el("div", { class: "buehne" }, el("div", { class: "riesig" }, s.bild),
+          el("div", { class: "ansage" }, s.rollt ? "…" : s.zahl === null ? "Würfle deine Bewegung!" : s.zahl + " " + s.text)),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          el("button", { disabled: s.rollt, onclick: wuerfle }, "🎲 Würfeln"),
+          el("button", { disabled: s.rollt || s.zahl === null || s.fertig, onclick: () => { s.geschafft++; s.fertig = true; spiel.zeichne(); } }, "✅ Geschafft"))];
+    });
+    let letzte = -1;
+    function wuerfle() {
+      const s = spiel.stand;
+      let nr;
+      do nr = zz(0, BEWEGUNGEN.length - 1); while (nr === letzte);
+      letzte = nr;
+      Object.assign(s, { rollt: true, fertig: false });
+      let i = 0;
+      const rollen = setInterval(() => {
+        if (++i < 8) s.bild = BEWEGUNGEN[zz(0, BEWEGUNGEN.length - 1)][0];
+        else {
+          clearInterval(rollen);
+          const [bild, text, art] = BEWEGUNGEN[nr];
+          Object.assign(s, { bild, text, art, zahl: zz(...STUFEN[s.stufe][art]), rollt: false });
+        }
+        spiel.zeichne(); melden();
+      }, 100);
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>

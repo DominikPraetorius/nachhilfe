@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farbcode</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    .ansage { font-size: 30px; font-weight: 800; line-height: 1.3; }
+    .buehne .riesig { font-size: 84px; line-height: 1.2; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Farbcode</h2>
+  <p>Jede Farbe bedeutet eine Bewegung. Steh auf und reagiere, sobald die Farbe wechselt!</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script src="../bewegung.js"></script>
+  <script>
+    const { el, starte } = Spiel, { eins } = Jogging;
+    // [Farbe, Name, Zeichen, Bewegung]
+    const CODE = [["#1d4ed8", "Blau", "🦘", "Hüpfen"], ["#a16207", "Gelb", "🔄", "Drehen"], ["#b91c1c", "Rot", "🗿", "Einfrieren"], ["#15803d", "Grün", "👐", "Arme kreisen"]];
+    // Tempo in Sekunden; hilfe: Bewegung steht auf der Farbe
+    const STUFEN = { "Leicht": { farben: 3, von: 5, bis: 5, hilfe: true }, "Mittel": { farben: 4, von: 4, bis: 3, hilfe: true }, "Schwer": { farben: 4, von: 3, bis: 2, hilfe: false } };
+    const DAUER = 45;
+    let wechsel = 0;                                  // Restzeit, bei der die Farbe wechselt
+    const spiel = starte({ stufe: "", phase: "regeln", farbe: 0, rest: DAUER }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
+      const stufe = STUFEN[s.stufe];
+      const legende = el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr); color-scheme: only light" },
+        ...CODE.slice(0, stufe.farben).map(([farbe, name, zeichen, was]) =>
+          el("div", { style: "background:" + farbe + "; color:#fff; border-radius:12px; padding:8px; text-align:center; font-weight:700" }, zeichen + " " + name + ": " + was)));
+      if (s.phase === "laeuft") {
+        const [farbe, name, zeichen, was] = CODE[s.farbe];
+        return [el("p", { class: "uhr" }, "⏱️ " + s.rest + " s · " + s.stufe),
+          el("div", { class: "buehne", style: "background:" + farbe + "; min-height: 220px" },
+            el("div", { class: "riesig" }, stufe.hilfe ? zeichen : "❓"), el("div", { class: "ansage" }, name.toUpperCase() + (stufe.hilfe ? ": " + was : ""))),
+          stufe.hilfe && legende];
+      }
+      return [el("p", { class: "uhr" }, s.stufe), s.phase === "ende" && el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 Geschafft!")),
+        el("p", {}, stufe.hilfe ? "Das sind die Farben:" : "Merke dir die Farben. Beim Spielen steht die Bewegung nicht mehr dabei."), legende,
+        el("div", { class: "mitte-knopf" }, el("button", { onclick: los }, s.phase === "ende" ? "Noch einmal" : "▶️ Los!"))];
+    });
+    function naechste() {
+      const s = spiel.stand, st = STUFEN[s.stufe];
+      s.farbe = eins(CODE.slice(0, st.farben).map((c, i) => i).filter(i => i !== s.farbe));
+      wechsel = s.rest - Math.round(st.von - (st.von - st.bis) * (1 - s.rest / DAUER));
+    }
+    function los() {
+      const s = spiel.stand;
+      Object.assign(s, { phase: "laeuft", rest: DAUER });
+      naechste();
+      Bewegung.countdown(spiel, DAUER, () => { s.phase = "ende"; });
+      const takt = setInterval(() => {
+        if (s.phase !== "laeuft") return clearInterval(takt);
+        if (s.rest <= wechsel) { naechste(); spiel.zeichne(); Jogging.melden(); }
+      }, 100);
+    }
+  </script>
+</body>
+</html>

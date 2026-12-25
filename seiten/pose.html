@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mach die Pose nach</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    .ansage { font-size: 30px; font-weight: 800; line-height: 1.3; }
+    .buehne .riesig { font-size: 84px; line-height: 1.2; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=3"></script>
+  <h2>Mach die Pose nach</h2>
+  <p>Steh auf und mach die Figur nach, wie in einem Spiegel. Halte still, bis die Zeit abgelaufen ist.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=3"></script>
+  <script src="../jogging.js?v=3"></script>
+  <script src="../bewegung.js"></script>
+  <script>
+    const { el, starte } = Spiel, { mische } = Jogging;
+    // Linien der Figur: linker Arm, rechter Arm, linkes Bein, rechtes Bein (je Gelenk und Ende); Körper von (60,42) bis (60,95)
+    const POSEN = [
+      { name: "Die Rakete: beide Arme gerade nach oben", l: ["48,30 50,8", "72,30 70,8", "52,125 50,160", "68,125 70,160"] },
+      { name: "Das Flugzeug: Arme zur Seite ausstrecken", l: ["36,55 12,55", "84,55 108,55", "52,125 50,160", "68,125 70,160"] },
+      { name: "Der Stern: Arme und Beine weit auseinander", l: ["38,42 18,18", "82,42 102,18", "42,125 24,158", "78,125 96,158"] },
+      { name: "Der Superheld: Hände in die Hüften", l: ["34,70 56,88", "86,70 64,88", "46,125 38,160", "74,125 82,160"] },
+      { name: "Der Kaktus: Ellenbogen zur Seite, Hände nach oben", l: ["34,54 34,28", "86,54 86,28", "52,125 50,160", "68,125 70,160"] },
+      { name: "Der Roboter: ein Arm hoch, ein Arm runter", l: ["34,54 34,28", "86,54 86,82", "50,125 44,160", "70,125 76,160"] },
+      { name: "Der Flamingo: auf einem Bein stehen", l: ["36,55 14,50", "84,55 106,50", "60,128 60,160", "86,108 68,128"], balance: true },
+      { name: "Der Baum: Fuß ans Bein, Hände über dem Kopf zusammen", l: ["34,34 60,6", "86,34 60,6", "60,128 60,160", "90,112 62,124"], balance: true },
+      { name: "Der Stuhl: in die Knie gehen, Arme nach vorn", l: ["42,70 24,62", "78,70 96,62", "34,108 46,150", "86,108 74,150"], balance: true },
+      { name: "Der Storch: ein Knie hochziehen, Arme zur Seite", l: ["36,55 14,55", "84,55 106,55", "60,128 60,160", "90,92 90,124"], balance: true }
+    ];
+    const STUFEN = [["Leicht", 6], ["Mittel", 10], ["Schwer", 15]];       // Name, Haltezeit in Sekunden
+    const ANZAHL = 5;
+    const figur = linien => {
+      const div = el("div", {});
+      const [al, ar, bl, br] = linien;
+      div.innerHTML = '<svg viewBox="0 0 120 170" width="190" role="img" aria-label="Strichfigur" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="60" cy="28" r="13" fill="#fde047" stroke="none"/><path d="M60 42 L60 95"/>' +
+        '<polyline points="60,55 ' + al + '"/><polyline points="60,55 ' + ar + '"/><polyline points="60,95 ' + bl + '"/><polyline points="60,95 ' + br + '"/></svg>';
+      return div;
+    };
+    let dauer = 6;
+    const spiel = starte({ stufe: "", folge: [], nr: 0, rest: 0, phase: "bereit" }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", start)];
+      if (s.phase === "ende") return [el("div", { class: "kachel" }, el("div", { class: "gross" }, "🏁 Super gemacht!"), el("div", {}, ANZAHL + " Posen geschafft."))];
+      const pose = POSEN[s.folge[s.nr]];
+      return [el("p", { class: "uhr" }, "Pose " + (s.nr + 1) + " von " + ANZAHL + " · " + s.stufe),
+        el("div", { class: "buehne" }, figur(pose.l), el("div", { class: "ansage", style: "font-size: 22px" }, pose.name),
+          el("div", { class: "ansage" }, s.phase === "halten" ? "⏱️ " + s.rest + " s" : s.phase === "geschafft" ? "✅ Geschafft!" : "")),
+        el("div", { class: "mitte-knopf" },
+          s.phase === "bereit" && el("button", { onclick: halten }, "▶️ Ich halte die Pose"),
+          s.phase === "geschafft" && el("button", { onclick: weiter }, "Weiter"))];
+    });
+    function start(i) {
+      const [name, sekunden] = STUFEN[i];
+      dauer = sekunden;
+      // Leicht: nur Posen mit beiden Füßen am Boden
+      const moeglich = POSEN.map((p, nr) => nr).filter(nr => i > 0 || !POSEN[nr].balance);
+      const folge = i === 2
+        ? mische([...mische(moeglich.filter(nr => POSEN[nr].balance)).slice(0, 3), ...mische(moeglich.filter(nr => !POSEN[nr].balance)).slice(0, 2)])
+        : mische(moeglich).slice(0, ANZAHL);
+      Object.assign(spiel.stand, { stufe: name, folge });
+      spiel.zeichne();
+    }
+    function halten() {
+      spiel.stand.phase = "halten";
+      Bewegung.countdown(spiel, dauer, () => { spiel.stand.phase = "geschafft"; });
+    }
+    function weiter() {
+      const s = spiel.stand;
+      s.nr++;
+      s.phase = s.nr >= ANZAHL ? "ende" : "bereit";
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>
