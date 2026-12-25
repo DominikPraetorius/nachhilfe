@@ -22,21 +22,22 @@
   <script>
     const { el, starte } = Spiel, { eins } = Jogging;
     // [Farbe, Name, Zeichen, Bewegung]
-    const CODE = [["#1d4ed8", "Blau", "🦘", "Hüpfen"], ["#a16207", "Gelb", "🔄", "Drehen"], ["#b91c1c", "Rot", "🗿", "Einfrieren"], ["#15803d", "Grün", "👐", "Arme kreisen"]];
+    const CODE = [["#1d4ed8", "Blau", "🦘", "Hüpfen"], ["#facc15", "Gelb", "🔄", "Drehen"], ["#b91c1c", "Rot", "🗿", "Einfrieren"], ["#15803d", "Grün", "👐", "Arme kreisen"]];
     // Tempo in Sekunden; hilfe: Bewegung steht auf der Farbe
     const STUFEN = { "Leicht": { farben: 3, von: 5, bis: 5, hilfe: true }, "Mittel": { farben: 4, von: 4, bis: 3, hilfe: true }, "Schwer": { farben: 4, von: 3, bis: 2, hilfe: false } };
     const DAUER = 45;
+    const schrift = name => name === "Gelb" ? "#111827" : "#fff";
     let wechsel = 0;                                  // Restzeit, bei der die Farbe wechselt
     const spiel = starte({ stufe: "", phase: "regeln", farbe: 0, rest: DAUER }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
       const stufe = STUFEN[s.stufe];
       const legende = el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr); color-scheme: only light" },
         ...CODE.slice(0, stufe.farben).map(([farbe, name, zeichen, was]) =>
-          el("div", { style: "background:" + farbe + "; color:#fff; border-radius:12px; padding:8px; text-align:center; font-weight:700" }, zeichen + " " + name + ": " + was)));
+          el("div", { style: "background:" + farbe + "; color:" + schrift(name) + "; border-radius:12px; padding:8px; text-align:center; font-weight:700" }, zeichen + " " + name + ": " + was)));
       if (s.phase === "laeuft") {
         const [farbe, name, zeichen, was] = CODE[s.farbe];
         return [el("p", { class: "uhr" }, "⏱️ " + s.rest + " s · " + s.stufe),
-          el("div", { class: "buehne", style: "background:" + farbe + "; min-height: 220px" },
+          el("div", { class: "buehne", style: "background:" + farbe + "; color:" + schrift(name) + "; min-height: 220px" },
             el("div", { class: "riesig" }, stufe.hilfe ? zeichen : "❓"), el("div", { class: "ansage" }, name.toUpperCase() + (stufe.hilfe ? ": " + was : ""))),
           stufe.hilfe && legende];
       }
