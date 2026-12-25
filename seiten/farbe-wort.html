@@ -9,11 +9,11 @@
 <body>
   <script src="../kopf.js?v=4"></script>
   <h2>Farbe oder Wort?</h2>
-  <p>Tippe die <strong>Schriftfarbe</strong> an, nicht das Wort, das dort steht. Du hast 60 Sekunden.</p>
+  <p>Tippe die <strong>Schriftfarbe</strong> an, nicht das Wort, das dort steht. Du hast 60 Sekunden und 3 Leben: Jeder Fehler kostet eines.</p>
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=3"></script>
-  <script src="../jogging.js?v=5"></script>
+  <script src="../jogging.js?v=6"></script>
   <script>
     const { el } = Spiel, { zz, eins } = Jogging;
     const FARBEN = { Rot: "#ff3b30", Blau: "#3d9bff", "Grün": "#22d84f", Gelb: "#ffee00", Lila: "#c77dff" };
@@ -29,6 +29,7 @@
       return c;
     }
     Jogging.uebung({
+      leben: 3,
       neu(stufe, vorher) {
         const namen = Object.keys(FARBEN).slice(0, [3, 4, 5][stufe]);
         const passt = [0.5, 0.25, 0.1][stufe];       // Anteil, bei dem Wort und Farbe übereinstimmen

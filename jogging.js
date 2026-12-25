@@ -89,10 +89,11 @@
   // def.zeige(a, knopf, neuZeichnen) -> Elemente; knopf(wert, inhalt, attribute) erzeugt eine Antworttaste
   // def.hinweis(a) -> Text nach falscher Antwort
   // def.anzahl: feste Zahl an Aufgaben ohne Zeitlimit; sonst def.dauer Sekunden (Standard 60)
+  // def.leben: so viele Fehler beenden die Runde vorzeitig
   function uebung(def) {
     const zeit = !def.anzahl;
-    const spiel = starte({ laeuft: false, vorbei: false, rest: def.dauer || Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null }, s => {
-      if (s.vorbei) return [Jogging.ergebnis(s)];
+    const spiel = starte({ laeuft: false, vorbei: false, rest: def.dauer || Jogging.DAUER, richtig: 0, gesamt: 0, a: null, stufe: "", nr: 0, text: "", art: "", gewaehlt: null, leben: def.leben || 0 }, s => {
+      if (s.vorbei) return [def.leben && !s.leben && el("p", { class: "uhr" }, "💔 Alle Leben verbraucht."), Jogging.ergebnis(s)];
       if (!s.laeuft && !s.a) return [stufenwahl(zeit ? "Wähle eine Stufe. Die Zeit läuft sofort los." : "Wähle eine Stufe. Du hast so viel Zeit, wie du brauchst.", start)];
       const fest = s.gewaehlt !== null;          // ohne Zeitlimit: Lösung ansehen, dann „Weiter“
       const knopf = (wert, inhalt, attribute = {}) => el("button", {
@@ -102,6 +103,7 @@
       }, inhalt);
       return [
         zeit ? Jogging.uhr(spiel) : el("p", { class: "uhr" }, "Aufgabe " + (s.nr + 1) + " von " + def.anzahl + " · Richtig: " + s.richtig + " · " + s.stufe),
+        def.leben && el("p", { class: "uhr", "aria-label": s.leben + " von " + def.leben + " Leben" }, "❤️".repeat(s.leben) + "🖤".repeat(def.leben - s.leben)),
         ...def.zeige(s.a, knopf, () => spiel.zeichne(), fest),
         meldung(s.text, s.art),
         fest && el("div", { class: "mitte-knopf" }, el("button", { onclick: weiter }, "Weiter"))
@@ -124,6 +126,7 @@
       const ok = wert === s.a.loesung;
       s.gesamt++;
       if (ok) s.richtig++;
+      else if (def.leben && --s.leben === 0) Object.assign(s, { laeuft: false, vorbei: true });
       s.text = ok ? "✅ Richtig!" : "❌ " + def.hinweis(s.a);
       s.art = ok ? "richtig" : "falsch";
       if (zeit) s.a = def.neu(stufe, s.a, s.gesamt);
