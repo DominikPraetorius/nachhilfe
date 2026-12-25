@@ -27,7 +27,7 @@
     // [Bild, Bewegung, Art]: "mal" = Anzahl Wiederholungen, "s" = Sekunden
     const BEWEGUNGEN = [["hampelmann", "Hampelmänner", "mal"], ["🦘", "Sprünge auf der Stelle", "mal"], ["🙆", "Mal ganz groß strecken", "mal"],
       ["🔄", "Mal langsam um dich selbst drehen", "dreh"], ["🏃", "Sekunden auf der Stelle laufen", "s"], ["💪", "Sekunden Arme kreisen", "s"],
-      ["🦩", "Sekunden auf einem Bein stehen", "s"], ["🚶", "Sekunden wie ein Storch marschieren", "s"]];
+      ["🦩", "Sekunden auf einem Bein stehen", "s"], ["storch", "Sekunden wie ein Storch marschieren", "s"]];
     const STUFEN = { "Leicht": { mal: [3, 5], dreh: [2, 3], s: [5, 10] }, "Mittel": { mal: [5, 8], dreh: [3, 4], s: [10, 15] }, "Schwer": { mal: [8, 12], dreh: [4, 5], s: [15, 25] } };
     const spiel = starte({ stufe: "", bild: "🎲", zahl: null, art: "", text: "", rollt: false, geschafft: 0 }, s => {
       if (!s.stufe) return [Jogging.stufenwahl("Wähle eine Stufe.", i => { spiel.stand.stufe = Object.keys(STUFEN)[i]; spiel.zeichne(); })];
@@ -39,8 +39,24 @@
           el("button", { disabled: s.rollt || s.zahl === null || s.fertig, onclick: () => { s.geschafft++; s.fertig = true; spiel.zeichne(); } }, "✅ Geschafft"))];
     });
     let letzte = -1;
+    // Gezeichneter Storch: abwechselnd ein Knie hoch nach vorn, wie man es nachmachen soll
+    function storch() {
+      const div = el("div", {});
+      const bein = punkte => '<polyline points="' + punkte + '" stroke="#ff5a3c" stroke-width="5"/>';
+      const schritt = (klasse, steht, hoch) => '<g class="' + klasse + '">' + bein(steht) + bein(hoch) + '</g>';
+      div.innerHTML = '<svg viewBox="0 0 150 170" height="150" role="img" aria-label="Storch, der die Knie hochzieht" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        schritt("zu", "62,92 62,160 76,160", "74,90 112,88 108,128 120,134") +
+        schritt("auf", "74,92 74,160 88,160", "62,90 102,82 98,122 110,128") +
+        '<ellipse cx="62" cy="76" rx="34" ry="21" fill="#fff"/>' +
+        '<path d="M22 84 L52 66 L80 78 L50 90 Z" fill="#111" stroke="#9ca3af" stroke-width="1.5"/>' +
+        '<path d="M84 68 Q104 56 96 28" stroke="#fff" stroke-width="11"/>' +
+        '<circle cx="98" cy="24" r="11" fill="#fff"/><circle cx="101" cy="21" r="2.5" fill="#111"/>' +
+        '<path d="M106 21 L146 33 L106 30 Z" fill="#ff5a3c"/></svg>';
+      return div;
+    }
     // Für den Hampelmann gibt es kein passendes Emoji: gezeichnete Figur, die zwischen beiden Stellungen wechselt
     function bildVon(bild) {
+      if (bild === "storch") return storch();
       if (bild !== "hampelmann") return bild;
       const div = el("div", {});
       const figur = (klasse, arme, beine) => '<g class="' + klasse + '"><polyline points="60,55 ' + arme[0] + '"/><polyline points="60,55 ' + arme[1] +
