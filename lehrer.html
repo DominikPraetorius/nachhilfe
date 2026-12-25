@@ -66,6 +66,8 @@
       });
     }
     rahmen.addEventListener("load", uebertrage);
+    rahmen.addEventListener("load", () => rahmen.contentWindow.klickMelden = k => senden("klick", { seite: aktiv, k }));
+    let leuchtetBis = 0;                    // Klick des Schülers erst zeigen, dann neu zeichnen
     rahmen.addEventListener("load", () => rahmen.contentWindow.duell?.starte("lehrer", d => senden("duell", d)));
     wahl.addEventListener("change", () => {
       if (!wahl.value) return;
@@ -76,6 +78,11 @@
     senden = verbinde(raum, {
       hallo: (p, s) => { if (aktiv) s("seite", { datei: aktiv }); },
       duell: d => rahmen.contentWindow?.duell?.empfange(d),
+      klick: p => {
+        if (p.seite !== aktiv) return;
+        rahmen.contentWindow?.leuchte?.(p.k);
+        leuchtetBis = Date.now() + 400;
+      },
       stand: (p, s) => {
         if (!SEITEN.some(x => x.datei === p.seite)) return;
         if (!aktiv) zeige(p.seite);           // nach Neuladen den Stand übernehmen
@@ -87,7 +94,7 @@
         }
         document.getElementById("schueler").textContent =
           "Letzter Stand: " + new Date().toLocaleTimeString("de-DE");
-        uebertrage();
+        setTimeout(uebertrage, Math.max(0, leuchtetBis - Date.now()));
       }
     }, (ok, s) => {
       document.getElementById("status").textContent = ok ? "Verbunden" : "Keine Verbindung";

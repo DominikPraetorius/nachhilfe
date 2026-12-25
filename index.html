@@ -37,6 +37,7 @@
     const bald = () => { clearTimeout(timer); timer = setTimeout(stand, 250); };
 
     rahmen.addEventListener("load", () => {
+      rahmen.contentWindow.klickMelden = k => senden("klick", { seite: aktiv, k });
       // Zwei-Spieler-Spiele tauschen eigene Nachrichten aus
       rahmen.contentWindow.duell?.starte("schueler", d => senden("duell", d));
       ["input", "change", "click", "keyup"].forEach(e => rahmen.contentDocument.addEventListener(e, bald));
@@ -55,7 +56,8 @@
           document.getElementById("warten").hidden = true;
         },
         anfrage: () => stand(),
-        duell: d => rahmen.contentWindow?.duell?.empfange(d)
+        duell: d => rahmen.contentWindow?.duell?.empfange(d),
+        klick: p => { if (p.seite === aktiv) rahmen.contentWindow?.leuchte?.(p.k); }
       }, (ok, s) => {
         document.getElementById("status").textContent = ok ? "Verbunden" : "Keine Verbindung";
         if (ok) { s("hallo"); setTimeout(stand, 100); }
