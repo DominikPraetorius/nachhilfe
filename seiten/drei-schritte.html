@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Drei-Schritte-Trainer</title>
   <link rel="stylesheet" href="../style.css?v=4">
-  <link rel="stylesheet" href="../deutsch.css?v=1">
+  <link rel="stylesheet" href="../deutsch.css?v=2">
 </head>
 <body>
   <script src="../kopf.js?v=4"></script>
@@ -26,10 +26,23 @@
       const wer = mische(["Tom", "Tom", "Tom", "Tom", "Lena", "Lena", "Lena", "Lena"]);
       return { saetze: woerter.map((w, i) => ({ ...w, wer: wer[i], wen: wen[i], verb: mische(VERBEN)[0] })), nr: 0, schritt: 0, fehler: [0, 0, 0, 0], text: "" };
     }
+    // Überblick am Ende: alle geübten Wörter im Wer- und im Wen-Fall, nach Artikel sortiert
+    function uebersicht(saetze) {
+      const zelle = (wer, a, wen) => {
+        const form = Deutsch.form(wer, a, wen), stamm = Deutsch.stamm[wer];
+        return el("td", {}, stamm, el("span", { class: "endung" }, form.slice(stamm.length)));
+      };
+      return el("div", { class: "blattpapier" }, el("h3", {}, "Das hast du geübt"),
+        el("table", { class: "uebersicht" },
+          el("thead", {}, el("tr", {}, ...["Wort", "Wer / Was?", "Wen / Was?"].map(t => el("th", {}, t)))),
+          el("tbody", {}, ...["der", "die", "das"].flatMap(a => saetze.filter(x => x.a === a).map(x =>
+            el("tr", {}, el("th", {}, x.a + " " + x.wort), zelle(x.wer, x.a, false), zelle(x.wer, x.a, true)))))),
+        el("p", {}, "Nur bei der-Wörtern ändert sich die Form: Im Wen-Fall kommt -en dazu."));
+    }
     const spiel = starte(neu(), s => {
       const x = s.saetze[s.nr];
       const bilanz = el("p", {}, "Fehler – Wem gehört es: " + s.fehler[0] + " · Artikel: " + s.fehler[1] + " · Wer/Wen: " + s.fehler[2] + " · Form: " + s.fehler[3]);
-      if (!x) return [meldung("🎉 Alle Sätze geschafft!", "richtig"), bilanz,
+      if (!x) return [meldung("🎉 Alle Sätze geschafft!", "richtig"), uebersicht(s.saetze), bilanz,
         el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { Object.assign(spiel.stand, neu()); spiel.zeichne(); } }, "Neue Sätze"))];
       const luecke = el("span", { class: "luecke" }, s.schritt === 4 ? Deutsch.form(x.wer, x.a, x.wen) : "");
       const fragen = [

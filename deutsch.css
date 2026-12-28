@@ -20,3 +20,7 @@
 .text button.aktiv { border: 3px solid #1d4ed8; }
 .text button.gut { background: #dcfce7; border: 2px solid #15803d; }
 .text button.schlecht { background: #fee2e2; border: 2px solid #b91c1c; }
+.uebersicht { width: 100%; border-collapse: collapse; font-size: 18px; text-align: left; }
+.uebersicht th, .uebersicht td { border: 1px solid #94a3b8; padding: 6px; overflow-wrap: anywhere; }
+.uebersicht thead th { background: #e2e8f0; font-size: 15px; }
+.endung { color: #0369a1; font-weight: 800; }
