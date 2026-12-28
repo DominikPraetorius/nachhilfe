@@ -15,11 +15,19 @@
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=4"></script>
   <script src="../jogging.js?v=7"></script>
-  <script src="../deutsch.js?v=1"></script>
+  <script src="../deutsch.js?v=2"></script>
   <script>
     const { el, starte, mische, meldung } = Spiel;
 
-    const neu = () => ({ woerter: Deutsch.ziehe("haeuser", { der: 4, die: 4, das: 4 }), nr: 0, erst: 0, fehler: false, text: "", art: "" });
+    // eigener, größerer Wortschatz nur für die Häuser
+    const MEHR = {
+      der: "Tisch Stuhl Baum Apfel Löffel Teller Schuh Mond Stern Regen Schnee Garten Wald Berg Fluss Zug Bus Koffer Schlüssel Spiegel Schrank Teppich Fisch Vogel Frosch Igel Fuchs Tiger Käse Kuchen Saft Mantel Gürtel Pullover Computer Kalender Zirkel Spitzer Turm Drachen".split(" "),
+      die: "Tür Lampe Gabel Tasse Flasche Sonne Wolke Blume Wiese Straße Brücke Schule Tafel Kreide Mappe Seife Zahnbürste Decke Wand Treppe Maus Ente Eule Schnecke Biene Giraffe Kuh Birne Kirsche Tomate Gurke Suppe Hose Socke Mappe Trommel Gitarre Kerze Leiter Insel".split(" "),
+      das: "Haus Fenster Bett Sofa Regal Messer Glas Brot Ei Auto Schiff Flugzeug Boot Dach Tor Blatt Gras Feuer Wasser Pferd Schaf Schwein Huhn Krokodil Zebra Hemd Kleid Fahrrad Radio Telefon Papier Mäppchen Klavier Schloss Zelt Nest Ohr Auge Bein Kissen".split(" ")
+    };
+    const POOL = Object.fromEntries(["der", "die", "das"].map(a => [a, [...new Set([...Deutsch.nomen[a], ...MEHR[a]])]]));
+    const neu = () => ({ woerter: mische(["der", "die", "das"].flatMap(a =>
+      Auswahl.ziehe("haeuser-" + a, POOL[a].length, 4).map(i => ({ a, wort: POOL[a][i] })))), nr: 0, erst: 0, fehler: false, text: "", art: "" });
     const spiel = starte(neu(), s => {
       const w = s.woerter[s.nr];
       return [

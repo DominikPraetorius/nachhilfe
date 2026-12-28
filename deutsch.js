@@ -14,5 +14,5 @@
   // n Nomen mit den gewünschten Artikeln, in der Sitzung möglichst ohne Wiederholung
   const ziehe = (name, verteilung) => Spiel.mische(Object.entries(verteilung).flatMap(([a, n]) =>
     Auswahl.ziehe(name + "-" + a, nomen[a].length, n).map(i => ({ a, wort: nomen[a][i] }))));
-  window.Deutsch = { stamm, form, formen, ziehe };
+  window.Deutsch = { nomen, stamm, form, formen, ziehe };
 })();
