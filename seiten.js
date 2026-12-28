@@ -21,6 +21,7 @@ window.SEITEN = [
   { kategorie: "Deutsch", titel: "Artikel: ein, eine, einen", datei: "seiten/artikel-ein.html" },
   { kategorie: "Deutsch", titel: "Artikel-Häuser", datei: "seiten/artikel-haeuser.html" },
   { kategorie: "Deutsch", titel: "Artikel-Detektiv", datei: "seiten/artikel-detektiv.html" },
+  { kategorie: "Deutsch", titel: "Artikel im Text", datei: "seiten/artikel-text.html" },
   { kategorie: "Deutsch", titel: "Possessivpronomen", datei: "seiten/possessivpronomen.html" },
   { kategorie: "Deutsch", titel: "Drei-Schritte-Trainer", datei: "seiten/drei-schritte.html" },
   { kategorie: "Deutsch", titel: "Satzpaare: Wer oder wen?", datei: "seiten/satzpaare.html" },

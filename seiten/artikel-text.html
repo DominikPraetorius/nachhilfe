@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artikel im Text</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=2">
+  <style>
+    .text button { font-weight: 700; margin: 0 1px; }
+    .text button.der { border: 2px solid #1d4ed8; background: #dbeafe; }
+    .text button.die { border: 2px solid #b91c1c; background: #fee2e2; }
+    .text button.das { border: 2px solid #15803d; background: #dcfce7; }
+    .text button.gut::after { content: " ✅"; }
+    .text button.schlecht::after { content: " ❌"; }
+    .text button.aktiv { outline: 4px solid #f59e0b; }
+    .auswahlleiste { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -4px 12px #0003; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Artikel im Text</h2>
+  <p>Der, die oder das? Tippe jedes umrandete Wort an. Die Wörter davor helfen dir.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../artikel-texte.js?v=1"></script>
+  <script>
+    const { el, starte, meldung } = Spiel;
+
+    // Nur die Nummern schon gelesener Texte werden auf dem Gerät gemerkt, damit auch
+    // in der nächsten Stunde ein neuer Text kommt.
+    function naechsterText() {
+      let gelesen = [];
+      try { gelesen = JSON.parse(localStorage.getItem("artikeltexte")) || []; } catch {}
+      let frei = TEXTE.map((_, i) => i).filter(i => !gelesen.includes(i));
+      if (!frei.length) {                             // alle gelesen: von vorn, aber nicht derselbe zweimal
+        frei = TEXTE.map((_, i) => i).filter(i => i !== gelesen.at(-1));
+        gelesen = [];
+      }
+      const i = frei[Math.floor(Math.random() * frei.length)];
+      try { localStorage.setItem("artikeltexte", JSON.stringify([...gelesen, i])); } catch {}
+      return i;
+    }
+    const stuecke = text => text.split(/\{|\}/).map((t, i) => {
+      if (i % 2 === 0) return { t };
+      const [wort, a] = t.split(":");
+      return { wort, a, wahl: "", geprueft: false };
+    });
+
+    let tippsOffen = false;
+    const spiel = starte({ titel: "", stuecke: [], aktiv: null, geprueft: false }, s => {
+      const los = () => {
+        const [titel, text] = TEXTE[naechsterText()];
+        Object.assign(spiel.stand, { titel, stuecke: stuecke(text), aktiv: null, geprueft: false });
+        spiel.zeichne();
+      };
+      if (!s.titel) return [el("div", { class: "mitte-knopf" }, el("button", { onclick: los }, "▶️ Text starten"))];
+      const nomen = s.stuecke.filter(p => p.wort);
+      const gewaehlt = nomen.filter(p => p.wahl).length;
+      const richtig = nomen.filter(p => p.wahl === p.a).length;
+      const fertig = s.geprueft && richtig === nomen.length;
+      const x = s.aktiv === null ? null : s.stuecke[s.aktiv];
+      const tipps = el("details", { class: "blattpapier" }, el("summary", {}, "💡 Tipps"),
+        el("p", {}, "einen, seinen, ihren → der"), el("p", {}, "eine, seine, ihre → die"),
+        el("p", {}, "ein kleines, ein neues → das"), el("p", {}, "ein großer, ein alter → der"),
+        el("p", {}, "Nur „ein“ oder „sein“ kann der oder das sein. Dann überlege: Wie heißt das Wort?"));
+      tipps.open = tippsOffen;
+      tipps.addEventListener("toggle", () => { tippsOffen = tipps.open; });
+      return [el("p", { class: "uhr" }, s.titel + " · " + gewaehlt + " von " + nomen.length), tipps,
+        el("div", { class: "blattpapier text" }, ...s.stuecke.map((p, i) => p.wort ? el("button", { "data-a": i,
+          class: [p.wahl, p.geprueft ? (p.wahl === p.a ? "gut" : "schlecht") : "", s.aktiv === i ? "aktiv" : ""].join(" "),
+          "aria-label": p.wort + (p.wahl ? ", " + p.wahl : ""),
+          onclick: () => { s.aktiv = i; spiel.zeichne(); } }, p.wort) : p.t)),
+        x && el("div", { class: "blattpapier auswahlleiste" }, el("p", { class: "satz" }, "___ " + x.wort),
+          el("div", { class: "wahl" }, ...["der", "die", "das"].map(a => el("button", { class: a, "data-a": "w" + a, onclick: () => {
+            x.wahl = a; x.geprueft = false; s.aktiv = null; s.geprueft = false; spiel.zeichne();
+          } }, a)))),
+        s.geprueft && meldung(fertig ? "🎉 Alles richtig!" : richtig + " von " + nomen.length + " sind richtig. Schau dir die ❌ und die leeren Wörter noch einmal an.", fertig ? "richtig" : ""),
+        fertig && el("div", { class: "blattpapier" }, el("h3", {}, "Deine Wörter"),
+          el("table", { class: "uebersicht" }, el("tbody", {}, ...["der", "die", "das"].map(a =>
+            el("tr", {}, el("th", {}, a), el("td", {}, nomen.filter(p => p.a === a).map(p => p.wort).join(", "))))))),
+        el("div", { class: "wahl" },
+          el("button", { onclick: () => { s.geprueft = true; s.aktiv = null; nomen.forEach(p => { p.geprueft = !!p.wahl; }); spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: los }, "Neuer Text"))];
+    });
+  </script>
+</body>
+</html>
