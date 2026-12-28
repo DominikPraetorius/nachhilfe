@@ -25,6 +25,8 @@
     function stand() {
       const doc = rahmen.contentDocument;
       if (!aktiv || !doc || !doc.body) return;
+      // beim Seitenwechsel nicht den Stand der alten Übung unter dem neuen Namen senden
+      if (!rahmen.contentWindow.location.pathname.endsWith("/" + aktiv)) return;
       senden("stand", {
         seite: aktiv,
         spiel: rahmen.contentWindow.spielstand?.(),   // nur bei Lernspielen

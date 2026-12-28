@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satzpaare: Wer oder wen?</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=1">
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Satzpaare: Wer oder wen?</h2>
+  <p>Fülle beide Sätze aus. Was ändert sich?</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script src="../deutsch.js?v=1"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+
+    const VERBEN = ["sucht", "vermisst", "zeichnet"];
+    const neu = stufe => ({ stufe, geprueft: false, paare: Deutsch.ziehe("paare", { der: 3, die: 1, das: 1 }).map((w, i) =>
+      ({ ...w, wer: mische(["Tom", "Lena"])[0], verb: mische(VERBEN)[0], wahl: ["", ""] })) });
+    const spiel = starte({ stufe: "", paare: [], geprueft: false }, s => {
+      const los = stufe => { Object.assign(spiel.stand, neu(stufe)); spiel.zeichne(); };
+      if (!s.stufe) return [Jogging.stufenwahl("Leicht: der, die, das steht dabei. Mittel: ohne diese Hilfe.", i => los(["Leicht", "Mittel"][i]))];
+      let richtig = 0;
+      const karten = s.paare.map((p, n) => el("div", { class: "blattpapier" },
+        el("p", {}, "👤 " + p.wer + (s.stufe === "Leicht" ? " · " + p.a + " " + p.wort : "")),
+        ...[0, 1].flatMap(wen => {
+          const stimmt = p.wahl[wen] === Deutsch.form(p.wer, p.a, wen);
+          if (stimmt) richtig++;
+          return [el("p", { class: "satz" + (s.geprueft && p.wahl[wen] ? (stimmt ? " richtig-satz" : " falsch-satz") : "") },
+              wen ? p.wer + " " + p.verb + " " : "Das ist ", el("span", { class: "luecke" }, p.wahl[wen]), " " + p.wort + "."),
+            el("div", { class: "wahl" }, ...Deutsch.formen(p.wer).map(f => el("button", { "data-a": n + "-" + wen + f, class: p.wahl[wen] === f ? "gewaehlt" : "",
+              onclick: () => { p.wahl[wen] = f; s.geprueft = false; spiel.zeichne(); } }, f)))];
+        })));
+      const alle = s.paare.length * 2;
+      return [el("p", { class: "uhr" }, s.stufe), ...karten,
+        s.geprueft && meldung(richtig === alle ? "🎉 Alles richtig!" : richtig + " von " + alle + " sind richtig.", richtig === alle ? "richtig" : ""),
+        el("div", { class: "wahl" }, el("button", { onclick: () => { s.geprueft = true; spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: () => los(s.stufe) }, "Neue Paare"))];
+    });
+  </script>
+</body>
+</html>

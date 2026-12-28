@@ -1,0 +1,22 @@
+/* Gemeinsames Aussehen der Deutsch-Übungen; behält auch in Dunkelmodi seine Farben */
+.blattpapier { color-scheme: only light; background: #fff; color: #111827; border: 2px solid #94a3b8; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+.satz { font-size: 21px; margin: 6px 0 10px; }
+.luecke { display: inline-block; min-width: 4em; border-bottom: 3px solid #475569; text-align: center; font-weight: 800; color: #0369a1; }
+.wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.wahl button { min-height: 46px; font-size: 19px; background: #fff; color: #111827; border: 2px solid #64748b; }
+.wahl button.gewaehlt { background: #dbeafe; border-color: #1d4ed8; box-shadow: inset 0 0 0 2px #1d4ed8; }
+.wahl button.der, .haus.der h3 { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.wahl button.die, .haus.die h3 { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.wahl button.das, .haus.das h3 { background: #15803d; border-color: #15803d; color: #fff; }
+.richtig-satz::after { content: " ✅"; }
+.falsch-satz::after { content: " ❌"; }
+.gross { font-size: 32px; font-weight: 800; text-align: center; margin: 8px 0 12px; }
+.haeuser { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.haus { color-scheme: only light; background: #fff; color: #111827; border: 2px solid #94a3b8; border-radius: 40% 40% 8px 8px / 36px 36px 8px 8px; overflow: hidden; min-height: 150px; text-align: center; overflow-wrap: anywhere; font-size: 15px; }
+.haus h3 { margin: 0 0 6px; padding: 14px 0 6px; }
+.haus p { margin: 4px 2px; }
+.text { font-size: 20px; line-height: 2.5; }
+.text button { font-size: 20px; padding: 2px 8px; min-height: 36px; background: #fff; color: #111827; border: 1px dashed #64748b; }
+.text button.aktiv { border: 3px solid #1d4ed8; }
+.text button.gut { background: #dcfce7; border: 2px solid #15803d; }
+.text button.schlecht { background: #fee2e2; border: 2px solid #b91c1c; }

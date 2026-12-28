@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fehlerjagd-Geschichte</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=1">
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Fehlerjagd-Geschichte</h2>
+  <p>In der Geschichte haben sich falsche Endungen versteckt. Tippe ein falsches Wort an und wähle die richtige Form.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script src="../deutsch.js?v=1"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+
+    // {richtig} oder {richtig|falsch im Text}
+    const GESCHICHTEN = [
+      "Tom packt {seinen|sein} Ranzen. {Sein} Heft liegt auf dem Tisch. Er sucht auch {seinen} Füller. Da kommt {seine|sein} Schwester. Sie hat {seinen|seine} Ball. Tom ruft {seine|seinen} Mutter. {Sein|Seinen} Bruder lacht nur.",
+      "Lena besucht {ihren|ihre} Onkel. {Ihr} Vater fährt sie hin. {Ihr|Ihre} Fahrrad bleibt zu Hause. Sie nimmt {ihren|ihr} Hund mit. {Ihre|Ihr} Tante backt einen Kuchen. Lena zeigt {ihr|ihren} Buch. Dann umarmt sie {ihre} Oma.",
+      "Tom hat Geburtstag. {Sein} Opa schenkt ihm ein Spiel. Tom zeigt {sein|seinen} Geschenk. {Seine|Sein} Freundin malt ein Bild. Tom liebt {sein} Pony. Er füttert auch {seine|seinen} Katze. Am Abend sucht er {seinen|seine} Hamster. {Sein|Seinen} Freund hilft ihm.",
+      "Lena räumt {ihr} Zimmer auf. Sie findet {ihren|ihre} Schal unter dem Bett. {Ihr|Ihren} Rucksack ist leer. Sie sucht {ihre|ihren} Brille. {Ihr|Ihre} Bruder stört sie. Lena nimmt {ihr} Etui und {ihre|ihr} Schere. {Ihre} Mutter ist stolz."
+    ];
+    function neu() {
+      const g = Auswahl.ziehe("jagd", GESCHICHTEN.length, 1)[0];
+      const stuecke = GESCHICHTEN[g].split(/\{|\}/).map((t, i) => {
+        if (i % 2 === 0) return { t };
+        const [richtig, falsch] = t.split("|");
+        return { richtig, jetzt: falsch || richtig, start: falsch || richtig };
+      });
+      return { stuecke, aktiv: null, geprueft: false };
+    }
+    const spiel = starte(neu(), s => {
+      const loecher = s.stuecke.filter(x => x.richtig);
+      const offen = loecher.filter(x => x.jetzt !== x.richtig).length;
+      const fehler = loecher.filter(x => x.start !== x.richtig).length;
+      const x = s.aktiv === null ? null : s.stuecke[s.aktiv];
+      const gross = x && x.richtig[0] !== x.richtig[0].toLowerCase();
+      const stamm = x && x.richtig.toLowerCase().startsWith("ihr") ? "ihr" : "sein";
+      return [el("p", { class: "uhr" }, "Versteckte Fehler am Anfang: " + fehler),
+        el("div", { class: "blattpapier text" }, ...s.stuecke.map((p, i) => p.richtig ? el("button", { "data-a": i,
+          class: (s.aktiv === i ? "aktiv " : "") + (s.geprueft && p.jetzt !== p.start && p.jetzt === p.richtig ? "gut" : s.geprueft && p.jetzt !== p.richtig && p.jetzt !== p.start ? "schlecht" : ""),
+          onclick: () => { s.aktiv = i; spiel.zeichne(); } }, p.jetzt) : p.t)),
+        x && el("div", { class: "blattpapier" }, el("p", {}, "Welche Form ist richtig?"),
+          el("div", { class: "wahl" }, ...["", "e", "en"].map(e => {
+            const f = gross ? stamm[0].toUpperCase() + stamm.slice(1) + e : stamm + e;
+            return el("button", { "data-a": "w" + f, class: x.jetzt === f ? "gewaehlt" : "", onclick: () => { x.jetzt = f; s.aktiv = null; s.geprueft = false; spiel.zeichne(); } }, f);
+          }))),
+        s.geprueft && meldung(offen ? "Noch " + offen + " Fehler" + " im Text." : "🎉 Alle Fehler gefunden!", offen ? "" : "richtig"),
+        el("div", { class: "wahl" }, el("button", { onclick: () => { s.geprueft = true; s.aktiv = null; spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: () => { Object.assign(spiel.stand, neu()); spiel.zeichne(); } }, "Neue Geschichte"))];
+    });
+  </script>
+</body>
+</html>

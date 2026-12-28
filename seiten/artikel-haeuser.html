@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artikel-Häuser</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=1">
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Artikel-Häuser</h2>
+  <p>In welches Haus zieht das Wort ein: <strong>der</strong>, <strong>die</strong> oder <strong>das</strong>?</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script src="../deutsch.js?v=1"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+
+    const neu = () => ({ woerter: Deutsch.ziehe("haeuser", { der: 4, die: 4, das: 4 }), nr: 0, erst: 0, fehler: false, text: "", art: "" });
+    const spiel = starte(neu(), s => {
+      const w = s.woerter[s.nr];
+      return [
+        el("p", { class: "uhr" }, "Eingezogen: " + s.nr + " von " + s.woerter.length + " · Beim ersten Versuch: " + s.erst),
+        w && el("div", { class: "blattpapier" }, el("p", { class: "gross" }, "___ " + w.wort),
+          el("div", { class: "wahl" }, ...["der", "die", "das"].map(a => el("button", { class: a, "data-a": a, onclick: () => tippe(a) }, a)))),
+        meldung(w ? s.text : "🎉 Alle sind eingezogen! " + s.erst + " von " + s.woerter.length + " beim ersten Versuch.", w ? s.art : "richtig"),
+        el("div", { class: "haeuser" }, ...["der", "die", "das"].map(a => el("div", { class: "haus " + a }, el("h3", {}, "🏠 " + a),
+          ...s.woerter.slice(0, s.nr).filter(x => x.a === a).map(x => el("p", {}, x.wort))))),
+        !w && el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { Object.assign(spiel.stand, neu()); spiel.zeichne(); } }, "Neue Wörter"))
+      ];
+    });
+    function tippe(a) {
+      const s = spiel.stand, w = s.woerter[s.nr];
+      if (a === w.a) {
+        if (!s.fehler) s.erst++;
+        Object.assign(s, { nr: s.nr + 1, fehler: false, text: "Richtig: " + w.a + " " + w.wort, art: "richtig" });
+      } else Object.assign(s, { fehler: true, text: "Nicht „" + a + " " + w.wort + "“. Probiere ein anderes Haus.", art: "falsch" });
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>

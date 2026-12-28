@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drei-Schritte-Trainer</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=1">
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Drei-Schritte-Trainer</h2>
+  <p>Erst drei Fragen, dann die richtige Form.</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script src="../deutsch.js?v=1"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+
+    const VERBEN = ["sucht", "vermisst", "zeichnet"];
+    function neu() {
+      const woerter = Deutsch.ziehe("schritte", { der: 4, die: 2, das: 2 });
+      const wen = mische([true, true, true, true, true, false, false, false]);
+      const wer = mische(["Tom", "Tom", "Tom", "Tom", "Lena", "Lena", "Lena", "Lena"]);
+      return { saetze: woerter.map((w, i) => ({ ...w, wer: wer[i], wen: wen[i], verb: mische(VERBEN)[0] })), nr: 0, schritt: 0, fehler: [0, 0, 0, 0], text: "" };
+    }
+    const spiel = starte(neu(), s => {
+      const x = s.saetze[s.nr];
+      const bilanz = el("p", {}, "Fehler – Wem gehört es: " + s.fehler[0] + " · Artikel: " + s.fehler[1] + " · Wer/Wen: " + s.fehler[2] + " · Form: " + s.fehler[3]);
+      if (!x) return [meldung("🎉 Alle Sätze geschafft!", "richtig"), bilanz,
+        el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { Object.assign(spiel.stand, neu()); spiel.zeichne(); } }, "Neue Sätze"))];
+      const luecke = el("span", { class: "luecke" }, s.schritt === 4 ? Deutsch.form(x.wer, x.a, x.wen) : "");
+      const fragen = [
+        ["1. Etwas gehört " + x.wer + ". Heißt es „sein“ oder „ihr“?", ["sein", "ihr"], Deutsch.stamm[x.wer]],
+        ["2. Der, die oder das " + x.wort + "?", ["der", "die", "das"], x.a],
+        ["3. Frage „Wer ist das?“ oder „Wen " + (x.wen ? x.verb : "sucht") + " " + x.wer + "?“ Welcher Fall?", ["Wer-Fall", "Wen-Fall"], x.wen ? "Wen-Fall" : "Wer-Fall"],
+        ["4. Welche Form gehört in die Lücke?", Deutsch.formen(x.wer), Deutsch.form(x.wer, x.a, x.wen)]
+      ];
+      // „Wen/Was“ bei Dingen
+      const person = /^(Bruder|Onkel|Freund|Vater|Cousin|Opa|Schwester|Tante|Freundin|Oma|Mutter|Cousine)$/.test(x.wort);
+      fragen[2][0] = "3. Steht das Wort im Wer-Fall (" + (person ? "Wer" : "Was") + " ist das?) oder im Wen-Fall (" + (person ? "Wen" : "Was") + " " + x.verb + " " + x.wer + "?)?";
+      const f = fragen[s.schritt];
+      return [el("p", { class: "uhr" }, "Satz " + (s.nr + 1) + " von " + s.saetze.length),
+        el("div", { class: "blattpapier" },
+          el("p", { class: "satz" }, ...(x.wen ? [x.wer + " " + x.verb + " ", luecke, " " + x.wort + "."] : ["Das ist " + x.wer + ". Hier ist ", luecke, " " + x.wort + "."])),
+          f && el("p", {}, f[0]),
+          f && el("div", { class: "wahl" }, ...f[1].map(w => el("button", { "data-a": w, onclick: () => {
+            if (w === f[2]) { s.schritt++; s.text = ""; } else { s.fehler[s.schritt]++; s.text = "Noch nicht. Überlege noch einmal."; }
+            spiel.zeichne();
+          } }, w)))),
+        meldung(f ? s.text : "Richtig!", f ? "falsch" : "richtig"),
+        !f && el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { s.nr++; s.schritt = 0; spiel.zeichne(); } }, "Weiter")),
+        bilanz];
+    });
+  </script>
+</body>
+</html>

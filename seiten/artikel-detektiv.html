@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artikel-Detektiv</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../deutsch.css?v=1">
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Artikel-Detektiv</h2>
+  <p>Manche Wörter verraten ihren Artikel. Finde die Spur!</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script src="../deutsch.js?v=1"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+
+    // [Artikel, Wort, Spur]
+    const endung = (a, e, liste) => liste.split(" ").map(w => [a, w, "Endung -" + e + " → " + a]);
+    const zusammen = liste => liste.split(" ").map(t => {
+      const [wort, a, letztes] = t.split(":");
+      return [a, wort, "Das letzte Wort zählt: " + a + " " + letztes + " → " + a + " " + wort];
+    });
+    const GRUPPEN = {
+      die: [...endung("die", "ung", "Zeitung Wohnung Übung Rechnung Überraschung Kreuzung Heizung"), ...endung("die", "heit", "Freiheit Gesundheit Dunkelheit Krankheit"), ...endung("die", "keit", "Süßigkeit Möglichkeit Sauberkeit")],
+      das: [...endung("das", "chen", "Mädchen Brötchen Häschen Märchen Kätzchen Päckchen Eichhörnchen"), ...endung("das", "lein", "Büchlein Tischlein Vöglein Fischlein")],
+      zusammen: zusammen("Haustür:die:Tür Schultasche:die:Tasche Apfelbaum:der:Baum Fußball:der:Ball Kinderzimmer:das:Zimmer Wörterbuch:das:Buch Handschuh:der:Schuh Sonnenbrille:die:Brille Baumhaus:das:Haus Buntstift:der:Stift Taschenlampe:die:Lampe Klassenraum:der:Raum")
+    };
+    const neu = () => ({ faelle: mische(Object.entries({ die: 4, das: 3, zusammen: 5 }).flatMap(([g, n]) =>
+      Auswahl.ziehe("detektiv-" + g, GRUPPEN[g].length, n).map(i => GRUPPEN[g][i]))), nr: 0, erst: 0, fehler: false, geloest: false, text: "" });
+    let merkeOffen = false;
+    const spiel = starte(neu(), s => {
+      const f = s.faelle[s.nr];
+      const merke = el("details", { class: "blattpapier" }, el("summary", {}, "🔍 Spurenbuch"),
+        el("p", {}, "-ung, -heit, -keit → die"), el("p", {}, "-chen, -lein → das"), el("p", {}, "Zusammengesetzte Wörter: Das letzte Wort zählt."));
+      merke.open = merkeOffen;
+      merke.addEventListener("toggle", () => { merkeOffen = merke.open; });
+      if (!f) return [meldung("🎉 Alle Fälle gelöst! " + s.erst + " von " + s.faelle.length + " beim ersten Versuch.", "richtig"), merke,
+        el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { Object.assign(spiel.stand, neu()); spiel.zeichne(); } }, "Neue Fälle"))];
+      return [el("p", { class: "uhr" }, "Fall " + (s.nr + 1) + " von " + s.faelle.length + " · Beim ersten Versuch: " + s.erst), merke,
+        el("div", { class: "blattpapier" }, el("p", { class: "gross" }, (s.geloest ? f[0] : "___") + " " + f[1]),
+          el("div", { class: "wahl" }, ...["der", "die", "das"].map(a => el("button", { class: a, "data-a": a, disabled: s.geloest, onclick: () => tippe(a) }, a)))),
+        meldung(s.text, s.geloest ? "richtig" : s.fehler ? "falsch" : ""),
+        s.geloest && el("div", { class: "mitte-knopf" }, el("button", { onclick: () => { Object.assign(s, { nr: s.nr + 1, geloest: false, fehler: false, text: "" }); spiel.zeichne(); } }, "Weiter"))];
+    });
+    function tippe(a) {
+      const s = spiel.stand, f = s.faelle[s.nr];
+      if (a === f[0]) { if (!s.fehler) s.erst++; s.geloest = true; s.text = "Spur gefunden! " + f[2]; }
+      else { s.fehler = true; s.text = "Schau noch einmal auf das Ende des Wortes."; }
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>
