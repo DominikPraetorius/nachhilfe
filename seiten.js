@@ -18,6 +18,7 @@ window.SEITEN = [
   { kategorie: "Aufwärmen: Bewegung", titel: "Suchauftrag", datei: "seiten/suchauftrag.html" },
   { kategorie: "Aufwärmen: Bewegung", titel: "Mach die Pose nach", datei: "seiten/pose.html" },
   { kategorie: "Aufwärmen: Bewegung", titel: "Farbcode", datei: "seiten/farbcode.html" },
+  { kategorie: "Deutsch", titel: "Artikel: ein, eine, einen", datei: "seiten/artikel-ein.html" },
   { kategorie: "Deutsch", titel: "Possessivpronomen", datei: "seiten/possessivpronomen.html" },
   { kategorie: "Deutsch", titel: "Besitzer-Detektiv", datei: "seiten/besitzer-detektiv.html" },
   { kategorie: "Deutsch", titel: "Satzbau-Puzzle", datei: "seiten/satzbau-puzzle.html" },

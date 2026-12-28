@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artikel: ein, eine, einen</title>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <style>
+    /* Sieht aus wie ein Arbeitsblatt und behält auch in Dunkelmodi seine Farben */
+    .blattpapier { color-scheme: only light; background: #fff; color: #111827; border: 2px solid #94a3b8; border-radius: 12px; padding: 6px 12px; }
+    .zeile { padding: 12px 0; border-bottom: 1px solid #cbd5e1; }
+    .zeile:last-child { border-bottom: 0; }
+    .satz { font-size: 21px; margin: 0 0 8px; }
+    .ichhabe { color: #15803d; font-weight: 700; }
+    .endung { color: #0369a1; font-weight: 800; }
+    .luecke { display: inline-block; min-width: 3.6em; border-bottom: 3px solid #475569; text-align: center; }
+    .hinweis { color: #475569; font-size: 17px; }
+    .wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .wahl button { min-height: 44px; font-size: 19px; background: #fff; color: #111827; border: 2px solid #64748b; }
+    .wahl button.gewaehlt { background: #dbeafe; border-color: #1d4ed8; box-shadow: inset 0 0 0 2px #1d4ed8; }
+    .zeile.richtig .satz::after { content: " ✅"; }
+    .zeile.falsch .satz::after { content: " ❌"; }
+    .zeile.falsch .wahl button.gewaehlt { background: #fee2e2; border-color: #b91c1c; box-shadow: inset 0 0 0 2px #b91c1c; }
+    details { margin: 10px 0 14px; }
+    summary { font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <script src="../kopf.js?v=4"></script>
+  <h2>Artikel: ein, eine, einen</h2>
+  <p>Ergänze jeden Satz: <strong>ein</strong>, <strong>eine</strong> oder <strong>einen</strong>?</p>
+  <div id="spiel"></div>
+  <script src="../auswahl.js?v=3"></script>
+  <script src="../spiel.js?v=4"></script>
+  <script src="../jogging.js?v=7"></script>
+  <script>
+    const { el, starte, mische, meldung } = Spiel;
+    const WOERTER = {
+      der: "Stift Bruder Hund Ball Füller Ranzen Onkel Hamster Roller Kuli Pinsel Teddy Freund Apfel Schal Rucksack Drachen Fisch Block Würfel".split(" "),
+      die: "Schwester Puppe Katze Tasche Schere Tante Brille Mütze Uhr Banane Freundin Jacke Flöte Maus Trinkflasche Lampe Kette Decke Oma Schultüte".split(" "),
+      das: "Kuscheltier Etui Mädchen Heft Buch Lineal Fahrrad Pony Spiel Bild Kaninchen Baby Handtuch Bett Pausenbrot Skateboard Lied Geschenk Meerschweinchen Zimmer".split(" ")
+    };
+    const FORM = { der: "einen", die: "eine", das: "ein" };
+    const ANZAHL = { der: 4, die: 3, das: 3 };
+
+    // Wörter einer Runde; in einer Sitzung wiederholt sich keines, solange noch neue da sind
+    const neueZeilen = () => mische(Object.keys(WOERTER).flatMap(a =>
+      Auswahl.ziehe("artikel-" + a, WOERTER[a].length, ANZAHL[a]).map(i => ({ a, wort: WOERTER[a][i], wahl: "" }))));
+
+    // „einen“ mit farbiger Endung
+    const gefaerbt = form => [el("span", {}, "ein"), el("span", { class: "endung" }, form.slice(3))];
+
+    let merkeOffen = false;
+    const spiel = starte({ stufe: "", zeilen: [], geprueft: false }, s => {
+      if (!s.stufe) return [Jogging.stufenwahl("Leicht: der, die, das steht dabei. Mittel: ohne diese Hilfe.",
+        i => neu(["Leicht", "Mittel"][i]))];
+      const richtig = s.zeilen.filter(z => z.wahl === FORM[z.a]).length;
+      const beispiel = (artikel, form, wort) => el("p", { class: "satz" }, el("span", { class: "ichhabe" }, "Ich habe "), ...gefaerbt(form), " " + wort + ". (" + artikel + ")");
+      const merke = el("details", { class: "blattpapier" }, el("summary", {}, "💡 Merke"),
+        beispiel("der", "einen", "Stift"), beispiel("die", "eine", "Puppe"), beispiel("das", "ein", "Etui"),
+        el("p", {}, "Nach „Ich habe“ bekommt nur ein der-Wort die Endung -en."));
+      merke.open = merkeOffen;
+      merke.addEventListener("toggle", () => { merkeOffen = merke.open; });
+      return [el("p", { class: "uhr" }, s.stufe), merke,
+        el("div", { class: "blattpapier" }, ...s.zeilen.map((z, n) => {
+          const stimmt = z.wahl === FORM[z.a];
+          return el("div", { class: "zeile" + (s.geprueft && z.wahl ? (stimmt ? " richtig" : " falsch") : "") },
+            el("p", { class: "satz" }, (n + 1) + ". ", el("span", { class: "ichhabe" }, "Ich habe "),
+              el("span", { class: "luecke" }, ...(z.wahl ? gefaerbt(z.wahl) : [])), " " + z.wort + ". ",
+              s.stufe === "Leicht" && el("span", { class: "hinweis" }, "(" + z.a + ")")),
+            el("div", { class: "wahl" }, ...["ein", "eine", "einen"].map(form =>
+              el("button", { "data-a": n, class: z.wahl === form ? "gewaehlt" : "",
+                onclick: () => { z.wahl = form; s.geprueft = false; spiel.zeichne(); } }, form))));
+        })),
+        s.geprueft && meldung(richtig === s.zeilen.length ? "🎉 Alles richtig!" : richtig + " von " + s.zeilen.length + " sind richtig. Schau dir die ❌ und die leeren Sätze noch einmal an.",
+          richtig === s.zeilen.length ? "richtig" : ""),
+        el("div", { class: "feld", style: "grid-template-columns: repeat(2, 1fr)" },
+          el("button", { onclick: () => { s.geprueft = true; spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: () => neu(s.stufe) }, "Neues Blatt"))];
+    });
+    function neu(stufe) {
+      Object.assign(spiel.stand, { stufe, zeilen: neueZeilen(), geprueft: false });
+      spiel.zeichne();
+    }
+  </script>
+</body>
+</html>
