@@ -14,6 +14,12 @@
     <span id="schueler">Noch keine Daten vom Schüler</span>
   </div>
   <div class="hinweis">Schülerlink: <a id="link" target="_blank"></a></div>
+  <label class="hinweis" style="display: block"><input type="checkbox" id="protokollieren"> Übungen dieser Session protokollieren (ab 3 Minuten)</label>
+  <details id="protokoll" class="aufgabe" hidden>
+    <summary id="protokoll-titel"></summary>
+    <ul id="protokoll-liste"></ul>
+    <div id="protokoll-laeuft" class="hinweis"></div>
+  </details>
   <iframe id="rahmen" title="Ansicht des Schülers"></iframe>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,6 +27,7 @@
   <script src="frisch.js"></script>
   <script>document.write('<script src="seiten.js?t=' + Date.now() + '"><\/script>');</script>
   <script src="live.js?v=3"></script>
+  <script src="protokoll.js?v=1"></script>
   <script>
     const url = new URL(location.href);
     let raum = url.searchParams.get("raum");
@@ -73,6 +80,7 @@
     rahmen.addEventListener("load", () => rahmen.contentWindow.duell?.starte("lehrer", d => senden("duell", d)));
     wahl.addEventListener("change", () => {
       if (!wahl.value) return;
+      Protokoll.pause();
       zeige(wahl.value);
       senden("seite", { datei: aktiv });
     });
@@ -90,6 +98,7 @@
         if (!aktiv) zeige(p.seite);           // nach Neuladen den Stand übernehmen
         if (p.seite !== aktiv) return s("seite", { datei: aktiv });
         letzter = p;
+        Protokoll.melde(aktiv, SEITEN.find(x => x.datei === aktiv).titel);
         if (/^\?s=\d+(&\w+=[\d.]+)*$/.test(p.auswahl) && p.auswahl !== auswahl) {
           auswahl = p.auswahl;                // dieselben 10 Aufgaben laden
           rahmen.src = aktiv + auswahl;
