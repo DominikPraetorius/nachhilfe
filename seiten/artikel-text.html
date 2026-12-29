@@ -28,7 +28,7 @@
   <script src="../spiel.js?v=4"></script>
   <script src="../artikel-texte.js?v=1"></script>
   <script>
-    const { el, starte, meldung } = Spiel;
+    const { el, starte, mische, meldung } = Spiel;
 
     // Nur die Nummern schon gelesener Texte werden auf dem Gerät gemerkt, damit auch
     // in der nächsten Stunde ein neuer Text kommt.
@@ -54,10 +54,11 @@
     const spiel = starte({ titel: "", stuecke: [], aktiv: null, geprueft: false }, s => {
       const los = () => {
         const [titel, text] = TEXTE[naechsterText()];
-        Object.assign(spiel.stand, { titel, stuecke: stuecke(text), aktiv: null, geprueft: false });
+        Object.assign(spiel.stand, { titel, stuecke: stuecke(text), aktiv: null, geprueft: false, merken: null });
         spiel.zeichne();
       };
       if (!s.titel) return [el("div", { class: "mitte-knopf" }, el("button", { onclick: los }, "▶️ Text starten"))];
+      if (s.merken) return ohneGeschichte(s, los);
       const nomen = s.stuecke.filter(p => p.wort);
       const gewaehlt = nomen.filter(p => p.wahl).length;
       const richtig = nomen.filter(p => p.wahl === p.a).length;
@@ -80,13 +81,34 @@
             x.wahl = a; x.geprueft = false; s.aktiv = null; s.geprueft = false; spiel.zeichne();
           } }, a)))),
         s.geprueft && meldung(fertig ? "🎉 Alles richtig!" : richtig + " von " + nomen.length + " sind richtig. Schau dir die ❌ und die leeren Wörter noch einmal an.", fertig ? "richtig" : ""),
-        fertig && el("div", { class: "blattpapier" }, el("h3", {}, "Deine Wörter"),
-          el("table", { class: "uebersicht" }, el("tbody", {}, ...["der", "die", "das"].map(a =>
-            el("tr", {}, el("th", {}, a), el("td", {}, nomen.filter(p => p.a === a).map(p => p.wort).join(", "))))))),
+        fertig && el("div", { class: "mitte-knopf" }, el("button", { onclick: () => {
+          s.merken = mische(nomen.map(p => ({ wort: p.wort, a: p.a, wahl: "", geprueft: false })));
+          s.aktiv = null; s.geprueft = false; spiel.zeichne(); scrollTo(0, 0);
+        } }, "🧠 Jetzt ohne Geschichte")),
         el("div", { class: "wahl" },
           el("button", { onclick: () => { s.geprueft = true; s.aktiv = null; nomen.forEach(p => { p.geprueft = !!p.wahl; }); spiel.zeichne(); } }, "Prüfen"),
           el("button", { onclick: los }, "Neuer Text"))];
     });
+
+    // Zweite Runde: dieselben Wörter gemischt und ohne Text, zum Einprägen
+    function ohneGeschichte(s, los) {
+      const richtig = s.merken.filter(p => p.wahl === p.a).length;
+      const fertig = s.geprueft && richtig === s.merken.length;
+      return [el("p", { class: "uhr" }, "🧠 Ohne Geschichte · " + s.merken.filter(p => p.wahl).length + " von " + s.merken.length),
+        el("p", {}, "Weißt du die Artikel noch? Der, die oder das?"),
+        el("div", { class: "blattpapier" }, ...s.merken.map((p, n) => el("div", {},
+          el("p", { class: "satz" + (p.geprueft ? (p.wahl === p.a ? " richtig-satz" : " falsch-satz") : "") },
+            el("span", { class: "luecke" }, p.wahl), " " + p.wort),
+          el("div", { class: "wahl" }, ...["der", "die", "das"].map(a => el("button", { "data-a": n + a, class: p.wahl === a ? "gewaehlt" : "",
+            onclick: () => { p.wahl = a; p.geprueft = false; s.geprueft = false; spiel.zeichne(); } }, a)))))),
+        s.geprueft && meldung(fertig ? "🎉 Alle Artikel gemerkt!" : richtig + " von " + s.merken.length + " sind richtig. Verbessere die ❌ und fülle leere Lücken.", fertig ? "richtig" : ""),
+        fertig && el("div", { class: "blattpapier" }, el("h3", {}, "Deine Wörter"),
+          el("table", { class: "uebersicht" }, el("tbody", {}, ...["der", "die", "das"].map(a =>
+            el("tr", {}, el("th", {}, a), el("td", {}, s.merken.filter(p => p.a === a).map(p => p.wort).join(", "))))))),
+        el("div", { class: "wahl" },
+          el("button", { onclick: () => { s.geprueft = true; s.merken.forEach(p => { p.geprueft = !!p.wahl; }); spiel.zeichne(); } }, "Prüfen"),
+          el("button", { onclick: los }, "Neuer Text"))];
+    }
   </script>
 </body>
 </html>
