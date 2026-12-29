@@ -22,6 +22,7 @@
   <div id="spiel"></div>
   <script src="../auswahl.js?v=3"></script>
   <script src="../spiel.js?v=4"></script>
+  <script src="../textfeld.js?v=1"></script>
   <script>
     const { starte, el } = Spiel;
     // Nur Bilder, keine Wörter: So passt die Übung zu jeder Sprache
@@ -37,9 +38,8 @@
       if (!s.wurf) return [knoepfe];
 
       const zaehler = el("p", { class: "uhr" }, "✍️ " + woerter(s.text));
-      const feld = el("textarea", { rows: 9, spellcheck: "false", autocomplete: "off", autocorrect: "off", "aria-label": "Geschichte / Story",
-        oninput: e => { s.text = e.target.value; zaehler.textContent = "✍️ " + woerter(s.text); } });
-      feld.value = s.text;
+      const feld = Textfeld(s, { rows: 9, spellcheck: "false", autocomplete: "off", autocorrect: "off", "aria-label": "Geschichte / Story" },
+        () => { zaehler.textContent = "✍️ " + woerter(s.text); });
       const rollt = neuerWurf;
       neuerWurf = false;
       return [knoepfe,
@@ -50,7 +50,7 @@
       const s = spiel.stand;
       if (s.text.trim() && !confirm("Neu würfeln und den Text löschen?\nRoll again and delete the text?")) return;
       // Jedes Bild erscheint in einer Sitzung erst wieder, wenn alle an der Reihe waren
-      Object.assign(s, { wurf: Auswahl.ziehe("bilder", BILDER.length, n), text: "" });
+      Object.assign(s, { wurf: Auswahl.ziehe("bilder", BILDER.length, n), text: "", cursor: 0 });
       neuerWurf = true;
       spiel.zeichne();
     }
